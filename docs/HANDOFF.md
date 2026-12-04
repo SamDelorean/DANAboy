@@ -7,8 +7,8 @@
 - Pantalla: ver [README](../README.md). Imagen 1:1 al centro; "Danaboy" y cruz táctil a la izquierda; artwork y botones A/B a la derecha. Cruz y A/B por táctil y teclado.
 
 ## Pendiente de confirmar por el usuario
-- Teclado: flechas = cruz, X = A, Z = B, Enter = Start, Shift derecho = Select.
-- Primera prueba propuesta: programa nativo mínimo que dibuje la pantalla y reaccione a cruz/A/B (táctil y teclado), sin emular Game Boy.
+- Teclado: esquema de MAME (flechas, Alt izq. = A, Ctrl izq. = B, 1 = Start, 5 = Select) más alternativa X/Z/Enter/Shift derecho. Ver [README](../README.md).
+- Primera prueba (2026-12-04): escrita y compilada (`make`), comprobada solo en el simulador de escritorio (`make preview`). Falta correrla en `dana-diag`.
 - Sonido: entra en el alcance (decidido 2026-12-04, ver abajo).
 
 ## Cómo arranca (del código de DanaRun, davidgiven/emutos rama `dana`, tools/danarun)
@@ -25,6 +25,13 @@
 - Memoria: SDRAM 8/16 MiB (EmuTOS solo usa 4 MiB); gb6 pide 2-8 MB según el juego. `kernel.img` máx. 256 KB; la ROM `.gb` se lee de la SD.
 - Respaldo: Phoinix (GPLv2+, Palm OS, sin sonido). Referencia sin licencia: gb68k (TI-89). Descartados: Liberty (cerrado), uGB (sin permiso), Peanut-GB (lento en 68000).
 - Primer paso tras la prueba de pantalla y controles: compilar el núcleo para la Dana y medir FPS en `dana-diag`.
+
+## Primera prueba: cómo está hecha
+- `src/start.S`: copia la imagen a 0x2140 (como EmuTOS) con una rutina en 0x1000, borra BSS, pila en 1 MiB.
+- `src/dana_hw.c`: LCD 2 bpp (`LPICF`=0x09, `LVPW`=70, `LGPMR`=0xA4: grises 1/3 y 2/3), ST por SPI2 (protocolo de EmuTOS), lápiz por SPI2 con calibración fija tomada de `pen_exchange` de dana-diag (X 290+3470, Y 200+3450). Sin interrupciones: sondeo cada ~16,7 ms.
+- `src/app.c`: mapeo y dibujo, sin hardware; `tools/preview.c` lo ejecuta en el PC.
+- `src/assets.h`: generado por `tools/genassets.py` (pantalla en reposo y pulsada).
+- Qué mirar en `dana-diag`: que aparezca la pantalla con 4 grises distintos, que cada control se resalte, que el lápiz dé X/Y coherentes. Si el teclado no responde, es el mismo riesgo abierto que en EmuTOS.
 
 ## Plataforma de prueba
 - `dana-diag` de [DANA-emu](https://github.com/SamDelorean/DANA-emu); un solo ejecutable, sin variantes.

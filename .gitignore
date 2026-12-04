@@ -3,3 +3,4 @@
 *.sav
 *.rom
 *.img
+build/
