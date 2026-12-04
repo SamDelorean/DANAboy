@@ -38,6 +38,7 @@ El táctil resistivo lee un solo punto: dirección y botón a la vez requieren t
 Programa autónomo (`kernel.img` para DanaRun) que dibuja la pantalla en 4 grises y resalta cada control al pulsarlo, por teclado o táctil. En el centro: los 4 grises, un bloque que mueve la cruz (Start lo centra; A o B lo ponen gris), la lectura X/Y del lápiz e indicadores SEL/START/B/A.
 
 - Compilar: `make` (necesita `gcc-m68k-linux-gnu`). Sale `build/kernel.img`; se copia como `/KERNEL.IMG` en la tarjeta de DanaRun.
+- Tarjeta SD lista para DanaRun: `make sd DANA_EMU=ruta/a/DANA-emu` crea `build/DANABOY.img` (64 MiB, FAT16, con `/KERNEL.IMG` y `/PALM/LAUNCHER/DANARUN.PRC`).
 - Simulador de escritorio sin hardware: `make preview` (capturas en `build/preview/`).
 - Regenerar la pantalla: `make assets` (Pillow, DejaVu); con `LOGO=ruta.png` pega el rótulo definitivo.
 - Código del LCD, teclado y táctil adaptado de EmuTOS (GPLv2+). DANAboy se distribuye bajo GPLv3 ([COPYING](COPYING)).
