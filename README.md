@@ -39,6 +39,7 @@ Programa autónomo (`kernel.img` para DanaRun) que dibuja la pantalla en 4 grise
 
 - Compilar: `make` (necesita `gcc-m68k-linux-gnu`). Sale `build/kernel.img`; se copia como `/KERNEL.IMG` en la tarjeta de DanaRun.
 - Tarjeta SD lista para DanaRun: `make sd DANA_EMU=ruta/a/DANA-emu` crea `build/DANABOY.img` (64 MiB, FAT16, con `/KERNEL.IMG` y `/PALM/LAUNCHER/DANARUN.PRC`).
+- En `dana-diag` (Vontar): `make sd DANA_EMU=../DANA-emu` y luego `tools/diag/run-danaboy-diag.sh ../DANA-emu salida [--ventana]`. Arranca Palm OS, toca DanaRun, pulsa todos los controles y guarda capturas PNG de 2 bpp.
 - Simulador de escritorio sin hardware: `make preview` (capturas en `build/preview/`).
 - Regenerar la pantalla: `make assets` (Pillow, DejaVu); con `LOGO=ruta.png` pega el rótulo definitivo.
 - Código del LCD, teclado y táctil adaptado de EmuTOS (GPLv2+). DANAboy se distribuye bajo GPLv3 ([COPYING](COPYING)).
