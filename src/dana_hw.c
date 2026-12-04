@@ -37,6 +37,7 @@
 #define PCSEL    R8 (0xfffff413)
 #define PEDATA   R8 (0xfffff421)
 #define PESEL    R8 (0xfffff423)
+#define PFDIR    R8 (0xfffff428)
 #define PFDATA   R8 (0xfffff429)
 #define PFSEL    R8 (0xfffff42b)
 #define PGDATA   R8 (0xfffff431)
@@ -224,10 +225,13 @@ void hw_init(uint8_t *fb)
     IMR = 0x00ffffff;       /* todas las fuentes de interrupcion enmascaradas */
     lcd_init(fb);
     st_reset();
-    /* EmuTOS escribe aqui PEN_CS (bit 2 de F, que es el CS de la SD 1);
-     * la intencion es la linea del lapiz: PF1 como GPIO de entrada.
+    /* PF1 es la linea del lapiz (activa en bajo). Se deja como entrada en
+     * su funcion dedicada (IRQ5, PFSEL bit 1 = 0), igual que Palm OS: asi
+     * PFDATA refleja el contacto. Con PFSEL bit 1 = 1 (GPIO), dana-diag no
+     * reporta el lapiz. IRQ5 sigue enmascarada en IMR; solo se sondea.
      * La resistencia de pull-up se deja como la dejo Palm OS. */
-    PFSEL |= PEN_IRQ;
+    PFDIR &= ~PEN_IRQ;
+    PFSEL &= ~PEN_IRQ;
 }
 
 void hw_poll(hw_input *in)
