@@ -1,9 +1,17 @@
 # Handoff — 2026-12-05
 
-## Released version: v0.1.0 (first release)
-- Branch `main`, tag `v0.1.0`, GitHub release with `danaboy-v0.1.0.bin` (= `/KERNEL.IMG`), `DANABOY_v0.1.0.img.xz` (ready-to-write SD card) and `danarun.prc`. No ROMs and no copyrighted artwork.
+## Released version: v0.1.0 (first release, 2026-12-05)
+- Everything is on `main`; the old work branches (`prueba-pantalla-controles`, `emulador-gb6`) are fully merged and can be deleted. `binarios` only holds a prebuilt `danaboy.bin` for test machines without an m68k compiler.
+- Tag `v0.1.0` on `main`, GitHub release with `danaboy-v0.1.0.bin` (= `/KERNEL.IMG`), `DANABOY_v0.1.0.img.xz` (ready-to-write SD card), `danarun.prc` and `SHA256SUMS`. No ROMs and no copyrighted artwork.
 - Tested only in `dana-diag`; a physical Dana is still missing.
 - New version: clean `make` on `main` (the binary is reproducible, compare sha256), `make sd KERNEL=build/danaboy.bin DANA_EMU=...`, `xz -9`, tag `vX.Y.Z` and a release with those files and their sha256.
+
+## Open items after v0.1.0
+- Test on a physical Dana: boot through DanaRun, keyboard, pen calibration (provisional values from `dana-diag`), sound level and real FPS.
+- Final title logo: the "Danaboy" text on the left is provisional; `make assets LOGO=logo.png` pastes a 4-gray PNG into its slot (about 180x40 px).
+- Save files (`.sav`): not supported (needs writing to the SD card).
+- ROM artwork box and a ROM picker: not done (the first `.GB` on the card is loaded).
+- Game Boy Color: not supported (DMG only).
 
 ## Scope (decided)
 - Independent project: Game Boy emulator for the AlphaSmart Dana, proof of concept.
@@ -42,7 +50,7 @@
 - Sound: gb6 APU at 11 kHz, 2 KB ring buffer and the PWM1 interrupt (level 6, vector 70). SYSCLK measured in `dana-diag`: 33.16 MHz; PWM1 at 11,142 samples/s.
 - Measurements in `dana-diag` (Game Boy FPS in emulated time, `FRAME_SKIP=1`): cpu_instrs 20–29 (≈3 in its stress section, which is slow in gb6 too); dmg-acid2 26–28 with sound; a 512 KB commercial game loaded from the SD card (not included): 35–46 FPS on the title screen and menu, with sound. The key fix was `rom_bank_switch_hook` (without it the JIT always used bank 1 and hung on a gray screen).
 - Test: `LUA=danaboy_gb.lua SD2=... tools/diag/run-danaboy-diag.sh`; statistics at 0x1f00 (`src/gb_port.h`) and over UART1 in `danarun.txt`. ROM-less binary for test machines without an m68k compiler: branch `binarios`.
-- Pending: measure on a physical Dana; save files (`.sav`) out of scope; ROM artwork and ROM list; no Game Boy Color support (DMG only).
+- Pending: see "Open items after v0.1.0" above.
 
 ## First test: how it is built
 - `src/start.S`: copies the image to 0x2140 (like EmuTOS) with a routine at 0x1000, clears BSS, stack at 1 MiB.
