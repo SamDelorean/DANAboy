@@ -84,3 +84,27 @@ main_start:
     brab    3b
 
     .section .note.GNU-stack,"",%progbits
+
+/* Excepciones: cada vector 2-47 entra en su propio stub, que apila su
+ * numero y salta a exc_common -> exc_report(numero, marco) en C.
+ * Sin Palm OS, sin esto un fallo acaba en el manejador de la ROM Palm. */
+    .text
+    .irp n,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47
+exc_stub_\n:
+    movew   #\n, -(%sp)
+    jmp     exc_common
+    .endr
+    .globl exc_table
+    .balign 4
+exc_table:                          | direcciones de los stubs, vectores 2-47
+    .irp n,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47
+    .long   exc_stub_\n
+    .endr
+exc_common:
+    movew   #0x2700, %sr
+    moveml  %d0-%d7/%a0-%a7, -(%sp)
+    movel   %sp, %a0
+    movel   %a0, -(%sp)             | regs (16 largos), luego numero (palabra), marco
+    jsr     exc_report
+1:  stop    #0x2700
+    brab    1b
