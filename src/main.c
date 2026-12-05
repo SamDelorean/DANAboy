@@ -2,8 +2,8 @@
  * main.c - DANAboy: emulador de Game Boy (nucleo gb6) en la AlphaSmart Dana,
  * sin sistema operativo. Sustituye al frontend Mac de gb6 (system6/).
  *
- * La ROM .gb viaja dentro de kernel.img (src/rom.S, `make ROM=...`); DanaRun
- * la carga de la tarjeta junto con el programa.
+ * La ROM .gb viaja al final de kernel.img (tools/pack_rom.py); DanaRun la
+ * carga de la tarjeta junto con el programa y start.S la lleva a ROM_ADDR.
  *
  * Copyright (C) 2026 DANAboy. GPLv3 o posterior (ver COPYING).
  */
@@ -28,8 +28,8 @@
 #define GB_X 200
 #define GB_Y 8
 
-extern uint8_t rom_image[];             /* src/rom.S */
-extern const uint32_t rom_image_size;
+/* start.S deja aqui la ROM que viene detras de kernel.img. */
+uint32_t rom_len __attribute__((section(".data"))) = 0;
 
 static uint8_t framebuffer[FB_SIZE] __attribute__((aligned(16)));
 
@@ -108,8 +108,8 @@ static void load_rom(void)
 {
     char title[17];
     const struct rom_patch_list *patches;
-    rom.data = rom_image;
-    rom.length = rom_image_size;
+    rom.data = (uint8_t *)ROM_ADDR;
+    rom.length = rom_len;
     if (rom.length < 0x150)
         fail("ROM: falta (make ROM=...)");
     rom_get_title(&rom, title);

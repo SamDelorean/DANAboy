@@ -7,6 +7,15 @@
 #define FRAME_SKIP 1            /* dibuja 1 de cada FRAME_SKIP+1 cuadros */
 #endif
 
+/* Mapa de memoria (SDRAM desde 0, todo bajo 4 MiB como EmuTOS):
+ * programa en 0x2140, pila bajo 1 MiB, arena JIT 1-3 MiB, monticulo,
+ * ROM (max. ~700 KB; kernel.img entero no pasa de 256 KB). */
+#define ARENA_START 0x00100000u
+#define ARENA_END   0x00300000u
+#define HEAP_START  ARENA_END
+#define HEAP_END    0x00340000u
+#define ROM_ADDR    0x00340000u
+
 /* Estadisticas en una direccion fija para que el guion de dana-diag las lea
  * sin depender del UART (ver tools/diag/danaboy_gb.lua). */
 #define STATS_ADDR 0x1f00
