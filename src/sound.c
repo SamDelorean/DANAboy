@@ -1,12 +1,12 @@
 /*
- * sound.c - sonido de gb6 por PWM1 de la DragonBall VZ (mono, 8 bits).
+ * sound.c - gb6 sound through the DragonBall VZ's PWM1 (mono, 8 bits).
  *
- * El APU de gb6 (audio_generate) produce muestras sin signo a 11127 Hz.
- * El bucle principal las deja en un anillo una vez por cuadro Game Boy y la
- * interrupcion de PWM1 (FIFO de 5 bytes) las va pasando al hardware.
- * Registros segun DANA-emu src/mame/skeleton/alphasdana_pwm.h (VZ 15.4).
+ * gb6's APU (audio_generate) produces unsigned samples at 11127 Hz.
+ * The main loop puts them in a ring buffer once per Game Boy frame and the
+ * PWM1 interrupt (5-byte FIFO) feeds them to the hardware.
+ * Registers per DANA-emu src/mame/skeleton/alphasdana_pwm.h (VZ 15.4).
  *
- * Copyright (C) 2026 DANAboy. GPLv3 o posterior (ver COPYING).
+ * Copyright (C) 2026 DANAboy. GPLv3 or later (see COPYING).
  */
 #include <stdint.h>
 #include "sound.h"
@@ -23,8 +23,8 @@
 #define PLLFSR  R16(0xfffff202)
 #define PWMC1   R16(0xfffff500)     /* 15 CLKSRC, 14-8 PRESCALER, 7 IRQ, 6 IRQEN,
                                        5 FIFOAV, 4 EN, 3-2 REPEAT, 1-0 CLKSEL */
-#define PWMS1B  R8 (0xfffff503)     /* una muestra */
-#define PWMP1   R16(0xfffff504)     /* periodo en el byte alto */
+#define PWMS1B  R8 (0xfffff503)     /* one sample */
+#define PWMP1   R16(0xfffff504)     /* period in the high byte */
 #define TCTL2   R16(0xfffff610)
 #define TPRER2  R16(0xfffff612)
 #define TCMP2   R16(0xfffff614)
@@ -35,7 +35,7 @@
 #define PWM_FIFOAV 0x0020
 #define PWM_EN    0x0010
 #define IMR_PWM1  (1ul << 7)
-#define PWM_VECTOR 70               /* IVR 0x40 + nivel 6 */
+#define PWM_VECTOR 70               /* IVR 0x40 + level 6 */
 
 #define RING 2048
 static volatile uint8_t ring[RING];
@@ -48,7 +48,7 @@ uint32_t sound_rate, sound_sysclk;
 __attribute__((interrupt_handler)) static void pwm_isr(void)
 {
     uint16_t r = ring_rd, w = ring_wr;
-    uint16_t c = PWMC1;             /* leer PWMC1 borra el IRQ */
+    uint16_t c = PWMC1;             /* reading PWMC1 clears the IRQ */
     while ((c & PWM_FIFOAV) && r != w) {
         PWMS1B = ring[r];
         r = (r + 1) & (RING - 1);
@@ -56,11 +56,11 @@ __attribute__((interrupt_handler)) static void pwm_isr(void)
         c = PWMC1;
     }
     ring_rd = r;
-    if (r == w)                     /* sin datos: callar la interrupcion */
+    if (r == w)                     /* no data: silence the interrupt */
         PWMC1 = c & ~(PWM_IRQ | PWM_IRQEN);
 }
 
-/* SYSCLK con TMR2 (SYSCLK/256) contra 1/8 s del reloj de 32 kHz (PLLFSR). */
+/* SYSCLK via TMR2 (SYSCLK/256) against 1/8 s of the 32 kHz clock (PLLFSR). */
 static uint32_t measure_sysclk(void)
 {
     uint16_t start, then = PLLFSR & 0x8000;
@@ -68,11 +68,11 @@ static uint32_t measure_sysclk(void)
     TCTL2 = 0;
     TPRER2 = 255;
     TCMP2 = 0xffff;
-    TCTL2 = 0x0100 | (1 << 1) | 1;  /* FRR, SYSCLK, encendido */
+    TCTL2 = 0x0100 | (1 << 1) | 1;  /* FRR, SYSCLK, enabled */
     while ((PLLFSR & 0x8000) == then) ;
     then ^= 0x8000;
     start = TCN2;
-    while (edges < 8192) {          /* 8192 flancos = 4096 periodos = 1/8 s */
+    while (edges < 8192) {          /* 8192 edges = 4096 periods = 1/8 s */
         uint16_t now = PLLFSR & 0x8000;
         if (now != then) { then = now; edges++; }
     }
@@ -87,7 +87,7 @@ void sound_init(void)
     sound_sysclk = measure_sysclk();
     if (sound_sysclk < 1000000)
         return;
-    /* 11127 Hz: paso = (PRESCALER+1) * 2 relojes, periodo = PWMP1 + 2 pasos. */
+    /* 11127 Hz: step = (PRESCALER+1) * 2 clocks, period = PWMP1 + 2 steps. */
     presc = (sound_sysclk / (2u * 256u * AUDIO_SAMPLE_RATE) + 1) - 1;
     if (presc > 127) presc = 127;
     step = (presc + 1) * 2;
@@ -102,11 +102,11 @@ void sound_init(void)
     PWMC1 = (uint16_t)(presc << 8) | PWM_EN;
     PWMP1 = (uint16_t)((total - 2) << 8);
     IMR &= ~IMR_PWM1;
-    __asm__ volatile("andiw #0xf8ff, %%sr\n\t oriw #0x0500, %%sr" ::: "cc");  /* nivel 6 pasa */
+    __asm__ volatile("andiw #0xf8ff, %%sr\n\t oriw #0x0500, %%sr" ::: "cc");  /* let level 6 through */
     sound_on = 1;
 }
 
-/* Una vez por cuadro Game Boy: 11127/60 muestras. */
+/* Once per Game Boy frame: 11127/60 samples. */
 void sound_frame(struct audio *a)
 {
     uint8_t buf[200];

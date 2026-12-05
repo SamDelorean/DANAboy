@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: BSD-3-Clause
--- Original UK1.5 -> card category -> DanaRun -> TRAP #0 -> DANAboy (emulador gb6).
--- Mismo arranque que danaboy_boot.lua. Tras el lanzamiento: lee las
--- estadisticas que DANAboy deja en 0x1f00 (src/gb_port.h), calcula los FPS
--- con el tiempo emulado, pulsa Start/A/cruz y guarda capturas de 2 bpp.
--- Duracion: DANABOY_FRAMES cuadros de dana-diag tras el lanzamiento (3600).
+-- Original UK1.5 -> card category -> DanaRun -> TRAP #0 -> DANAboy (gb6 emulator).
+-- Same boot as danaboy_boot.lua. After launch: reads the statistics DANAboy
+-- leaves at 0x1f00 (src/gb_port.h), computes FPS in emulated time, presses
+-- Start/A/D-pad and saves 2 bpp screenshots.
+-- Duration: DANABOY_FRAMES dana-diag frames after launch (3600).
 -- Physical pen/key fields only; every CPU/memory access here is observation.
 if _G.DANABOY_STARTED then return end
 _G.DANABOY_STARTED=true
@@ -34,23 +34,23 @@ for tag,port in pairs(m.ioport.ports)do
   if tag==":KEYS" or tag:match("^:EXKEY") then keys[name]=field end
  end
 end
--- Entradas tras tocar DanaRun (cuadros relativos). Teclas por nombre del puerto
--- de dana-diag; lapiz en coordenadas de host 0..0xffff sobre los 560x160.
+-- Input after tapping DanaRun (relative frames). Keys by dana-diag port
+-- name; pen in host coordinates 0..0xffff over the 560x160 screen.
 local typed={}
 local function hold(at,name,len)
  assert(keys[name],"Unmapped "..name)
  typed[at]=typed[at]or{};table.insert(typed[at],{name,1})
  typed[at+len]=typed[at+len]or{};table.insert(typed[at+len],{name,0})
 end
-local shots={[300]="1_arranque",[420]="1b_7s",[540]="1c_9s",[700]="1d_12s",[900]="2_15s",[1500]="3_25s"}
-hold(1560,"Return",20);shots[1640]="4_tras_start"                       -- Start
-hold(1700,"Right",90);hold(1700,"X",40);shots[1760]="5_derecha_A"       -- cruz + A
-shots[RUN-10]="6_final"
+local shots={[300]="1_boot",[420]="1b_7s",[540]="1c_9s",[700]="1d_12s",[900]="2_15s",[1500]="3_25s"}
+hold(1560,"Return",20);shots[1640]="4_after_start"                       -- Start
+hold(1700,"Right",90);hold(1700,"X",40);shots[1760]="5_right_A"       -- D-pad + A
+shots[RUN-10]="6_end"
 local pens={}
 local stats_last=nil
 local function stats(tag)
  local S=0x1f00
- if bus:read_u32(S)~=0x44424742 then say(string.format("F=%d STATS sin_magia %s",frame,tag));return end
+ if bus:read_u32(S)~=0x44424742 then say(string.format("F=%d STATS no_magic %s",frame,tag));return end
  local st={state=bus:read_u32(S+4),gb=bus:read_u32(S+8),drawn=bus:read_u32(S+12),
   t60=bus:read_u32(S+16),fps=bus:read_u32(S+20),arena=bus:read_u32(S+24),btn=bus:read_u32(S+28),
   clk=bus:read_u32(S+32),rate=bus:read_u32(S+36),snd=bus:read_u32(S+40)}
@@ -59,7 +59,7 @@ local function stats(tag)
  local t=m.time:as_double()
  local emu_fps=-1
  if stats_last and t>stats_last.t then emu_fps=(st.gb-stats_last.gb)/(t-stats_last.t) end
- say(string.format("F=%d STATS %s t=%.3f estado=%d gb=%d dibujados=%d tick60=%d fps_propio=%d.%d fps_tiempo_emulado=%.2f arena=%dk botones=%02X sysclk=%d pwm=%d/s muestras=%d \"%s\"",
+ say(string.format("F=%d STATS %s t=%.3f state=%d gb=%d drawn=%d tick60=%d fps_own=%d.%d fps_emulated_time=%.2f arena=%dk buttons=%02X sysclk=%d pwm=%d/s samples=%d \"%s\"",
   frame,tag,t,st.state,st.gb,st.drawn,st.t60,st.fps//10,st.fps%10,emu_fps,st.arena//1024,st.btn,st.clk,st.rate,st.snd,s))
  stats_last={t=t,gb=st.gb}
 end
@@ -84,7 +84,7 @@ local function capture(why)
   bus:read_u8(0xfffffa20),bus:read_u8(0xfffffa33),cpu.state.CURPC.value))
  return buf
 end
--- Palm OS aun en 1 bpp: categoria con un solo icono (DanaRun).
+-- Palm OS still in 1 bpp: category with a single icon (DanaRun).
 local function single_icon(buf)
  local first,rest=0,0
  for y=18,95 do
@@ -116,7 +116,7 @@ emu.register_frame_done(function()
  if homeat and frame==homeat then home:set_value(1);cycle=cycle+1;say("F="..frame.." HOME "..cycle) end
  if homeat and frame==homeat+6 then home:clear_value() end
  if homeat and frame==homeat+250 then
-  local buf=capture("categoria"..cycle)
+  local buf=capture("category"..cycle)
   if buf and single_icon(buf) then homeat=nil;tapat=frame+20
   elseif cycle<12 then homeat=frame+50 else homeat=nil;say("NO_SINGLE_ICON_CATEGORY") end
  end

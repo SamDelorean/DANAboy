@@ -1,19 +1,19 @@
 /*
- * gb_glue.S - llamadas del codigo JIT de gb6 a C.
+ * gb_glue.S - calls from gb6's JIT code into C.
  *
- * gb6 se compilo para Retro68, que pasa los argumentos u16/u8 en 2 bytes
- * (sin promocion a int): el codigo generado apila dmg (4), direccion (2) y
- * dato (2, byte alto). GCC de m68k-linux espera 4 bytes por argumento. Estos
- * puentes reordenan la pila y llaman a las funciones de dmg.c. Conservan
- * d2-d7/a2-a6 como cualquier funcion C.
+ * gb6 was built with Retro68, which passes u16/u8 arguments in 2 bytes
+ * (no promotion to int): the generated code pushes dmg (4), address (2) and
+ * data (2, high byte). m68k-linux GCC expects 4 bytes per argument. These
+ * bridges rearrange the stack and call the dmg.c functions. They preserve
+ * d2-d7/a2-a6 like any C function.
  *
- * Copyright (C) 2026 DANAboy. GPLv3 o posterior (ver COPYING).
+ * Copyright (C) 2026 DANAboy. GPLv3 or later (see COPYING).
  */
     .text
     .globl glue_read, glue_read16, glue_write, glue_write16, glue_ei_di, glue_mbc_write
     .globl glue_mbc_fn
 
-| u8 dmg_read(void *dmg, u16 addr): pila 4=dmg 8=addr.w
+| u8 dmg_read(void *dmg, u16 addr): stack 4=dmg 8=addr.w
 glue_read:
     moveq   #0, %d0
     movew   8(%sp), %d0
@@ -32,7 +32,7 @@ glue_read16:
     addql   #8, %sp
     rts
 
-| void dmg_ei_di(void *dmg, u16 enabled): pila 4=dmg 8=enabled.w
+| void dmg_ei_di(void *dmg, u16 enabled): stack 4=dmg 8=enabled.w
 glue_ei_di:
     moveq   #0, %d0
     movew   8(%sp), %d0
@@ -42,11 +42,11 @@ glue_ei_di:
     addql   #8, %sp
     rts
 
-| void dmg_write(void *dmg, u16 addr, u8 data): pila 4=dmg 8=addr.w 10=dato (byte alto)
+| void dmg_write(void *dmg, u16 addr, u8 data): stack 4=dmg 8=addr.w 10=data (high byte)
 glue_write:
     lea     dmg_write, %a0
     bras    write_common
-| int mbc->write(struct dmg *, u16, u8): misma pila
+| int mbc->write(struct dmg *, u16, u8): same stack
 glue_mbc_write:
     movel   glue_mbc_fn, %a0
 write_common:
@@ -61,7 +61,7 @@ write_common:
     lea     12(%sp), %sp
     rts
 
-| void dmg_write16(void *dmg, u16 addr, u16 data): pila 4=dmg 8=addr.w 10=data.w
+| void dmg_write16(void *dmg, u16 addr, u16 data): stack 4=dmg 8=addr.w 10=data.w
 glue_write16:
     moveq   #0, %d0
     movew   10(%sp), %d0
