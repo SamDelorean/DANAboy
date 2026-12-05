@@ -35,7 +35,7 @@
 - Memoria (todo bajo 4 MiB, como EmuTOS): programa en 0x2140, pila bajo 1 MiB, arena JIT 1–3 MiB, montículo, ROM en 0x340000 (máx. ~700 KB). Excepciones propias (`start.S`): informe por UART1.
 - ROM: primera `.GB` de la raíz de la tarjeta 0 (CS PJ3) o la 1 (CS PF2), por SPI1 como EmuTOS. En `dana-diag`, la tarjeta 0 es `-sd1` (la de DanaRun) y la 1 es `-sd2`. Opcional: ROM pegada a `kernel.img` (`tools/pack_rom.py`).
 - Sonido: APU de gb6 a 11 kHz, anillo de 2 KB y la interrupción de PWM1 (nivel 6, vector 70). SYSCLK medido en `dana-diag`: 33,16 MHz; PWM1 a 11.142 muestras/s.
-- Medidas en `dana-diag` (FPS de Game Boy con el tiempo emulado, `FRAME_SKIP=1`): cpu_instrs 20–29 (≈3 en su parte de estrés, que en gb6 también es lenta); dmg-acid2 26–28 con sonido; Wario Land: ver corrida del 2026-12-05.
+- Medidas en `dana-diag` (FPS de Game Boy con el tiempo emulado, `FRAME_SKIP=1`): cpu_instrs 20–29 (≈3 en su parte de estrés, que en gb6 también es lenta); dmg-acid2 26–28 con sonido; juego comercial de 512 KB cargado desde la SD (no se incluye): 35–46 FPS en título y menú, con sonido. El arreglo clave fue `rom_bank_switch_hook` (sin él el JIT usaba siempre el banco 1 y se colgaba en gris).
 - Prueba: `LUA=danaboy_gb.lua SD2=... tools/diag/run-danaboy-diag.sh`; estadísticas en 0x1f00 (`src/gb_port.h`) y por UART1 en `danarun.txt`. Binario sin ROM para el Vontar (sin compilador m68k): rama `binarios`.
 - Pendiente: medir en una Dana física; partidas guardadas (`.sav`) fuera de alcance; artwork de la ROM y lista de ROM; Game Boy Color sin soporte (solo DMG).
 
