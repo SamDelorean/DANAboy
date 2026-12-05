@@ -144,6 +144,13 @@ void exc_report(const uint8_t *regs)
     app_draw_text(framebuffer, GB_X + 8, GB_Y + 60, "-----");
 }
 
+/* Como on_rom_bank_switch de system6/emulator.c: el JIT busca los bloques
+ * del banco activo. */
+static void on_rom_bank_switch(int bank)
+{
+    jit_ctx.current_rom_bank = (u8)bank;
+}
+
 static void clear_gb_area(void)
 {
     int y, i;
@@ -227,6 +234,7 @@ int main(void)
     lcd_new(&lcd);
     lcd.row_stride = 1;
     dmg_new(&dmg, &rom, &lcd, gb_wram, gb_vram, gb_hram);
+    dmg.rom_bank_switch_hook = on_rom_bank_switch;
     dmg.cgb = NULL;                     /* modo DMG, 4 grises */
     uart_puts("init audio\n");
     audio_init(&audio);
