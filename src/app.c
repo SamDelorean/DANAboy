@@ -196,8 +196,9 @@ void app_show_buttons(uint8_t *fb, uint8_t b, uint8_t prev)
     int r;
     static const uint8_t reg_button[REG_COUNT] = {
         BTN_RIGHT, BTN_LEFT, BTN_UP, BTN_DOWN, BTN_A, BTN_B, BTN_SELECT, BTN_START };
+    /* SELECT y START estan dentro de la imagen Game Boy: no se resaltan. */
     for (r = 0; r < REG_COUNT; r++)
-        if (changed & reg_button[r])
+        if ((changed & reg_button[r]) && r != REG_SELECT && r != REG_START)
             copy_rect(fb, (b & reg_button[r]) ? bg_pressed : bg_normal, &regions[r]);
 }
 
