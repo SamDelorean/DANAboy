@@ -1,67 +1,67 @@
-# Relevo — 2026-12-05
+# Handoff — 2026-12-05
 
-## Versión publicada: v0.1.0 (primera entrega)
-- Rama `main`, etiqueta `v0.1.0`, release en GitHub con `danaboy-v0.1.0.bin` (= `/KERNEL.IMG`), `DANABOY_v0.1.0.img.xz` (tarjeta SD lista) y `danarun.prc`. Sin ROM ni artwork con derechos.
-- Probado solo en `dana-diag`; falta una Dana física.
-- Nueva versión: `make` limpio en `main` (binario reproducible, comparar sha256), `make sd KERNEL=build/danaboy.bin DANA_EMU=...`, `xz -9`, etiqueta `vX.Y.Z` y release con esos archivos y sus sha256.
+## Released version: v0.1.0 (first release)
+- Branch `main`, tag `v0.1.0`, GitHub release with `danaboy-v0.1.0.bin` (= `/KERNEL.IMG`), `DANABOY_v0.1.0.img.xz` (ready-to-write SD card) and `danarun.prc`. No ROMs and no copyrighted artwork.
+- Tested only in `dana-diag`; a physical Dana is still missing.
+- New version: clean `make` on `main` (the binary is reproducible, compare sha256), `make sd KERNEL=build/danaboy.bin DANA_EMU=...`, `xz -9`, tag `vX.Y.Z` and a release with those files and their sha256.
 
-## Alcance (decidido)
-- Proyecto independiente: emulador de Game Boy para AlphaSmart Dana, prueba de concepto.
-- Arranca como EmuTOS (Palm OS -> DanaRun -> toma de control). Solo abre ROM `.gb`.
-- Sin salida a Palm OS ni funciones extra.
-- Pantalla: ver [README](../README.md). Imagen 1:1 al centro; "Danaboy" y cruz táctil a la izquierda; artwork y botones A/B a la derecha. Cruz y A/B por táctil y teclado.
+## Scope (decided)
+- Independent project: Game Boy emulator for the AlphaSmart Dana, proof of concept.
+- Boots like EmuTOS (Palm OS -> DanaRun -> takeover). Only opens `.gb` ROMs.
+- No way back to Palm OS and no extra features.
+- Screen: see the [README](../README.md). 1:1 image in the center; "Danaboy" and touch D-pad on the left; artwork and A/B buttons on the right. D-pad and A/B via touch and keyboard.
 
-## Pendiente de confirmar por el usuario
-- Teclado (usado tal cual en v0.1.0): esquema de MAME (flechas, Alt izq. = A, Ctrl izq. = B, 1 = Start, 5 = Select) más alternativa X/Z/Enter/Shift derecho. Ver [README](../README.md).
-- Primera prueba (2026-12-04): pantalla, teclado y lápiz comprobados en `dana-diag` (rama `prueba-pantalla-controles`).
-- Sonido: entra en el alcance (decidido 2026-12-04, ver abajo).
+## Waiting for the owner's confirmation
+- Keyboard (shipped as is in v0.1.0): MAME layout (arrows, Left Alt = A, Left Ctrl = B, 1 = Start, 5 = Select) plus the X/Z/Enter/Right Shift alternative. See the [README](../README.md).
+- First test (2026-12-04): screen, keyboard and pen checked in `dana-diag` (branch `prueba-pantalla-controles`).
+- Sound: in scope (decided 2026-12-04, see below).
 
-## Cómo arranca (del código de DanaRun, davidgiven/emutos rama `dana`, tools/danarun)
-- Carga `/kernel.img` desde la tarjeta mediante Palm VFS en bloques de 32 KB; por el tamaño de su tabla, máximo 256 KB.
-- `palmboot.S` junta los bloques en una dirección **arbitraria** y entra en el byte 0 por TRAP #0 (supervisor, interrupciones apagadas): el binario debe ser independiente de posición o reubicarse.
-- Después no hay Palm OS: pantalla, teclado, táctil y SD/FAT son propios. El código Dana de EmuTOS es referencia (GPL; reutilizarlo condiciona la licencia).
-- El artwork y la lista de ROM requieren leer la SD desde el programa (o modificar DanaRun para precargarlos; no decidido).
+## How it boots (from the DanaRun code, davidgiven/emutos branch `dana`, tools/danarun)
+- Loads `/kernel.img` from the card through Palm VFS in 32 KB blocks; because of its table size, 256 KB at most.
+- `palmboot.S` gathers the blocks at an **arbitrary** address and enters byte 0 through TRAP #0 (supervisor mode, interrupts off): the binary must be position independent or relocate itself.
+- After that there is no Palm OS: screen, keyboard, touch and SD/FAT are our own. EmuTOS's Dana code is the reference (GPL; reusing it sets the license).
+- ROM artwork and a ROM list need the program to read the SD card (or a modified DanaRun that preloads them; not decided).
 
-## Núcleo Game Boy (decidido 2026-12-04)
-- Se reutiliza [gb6](https://github.com/mlaux/gb6) (GPLv3): núcleo en C (`src/`), traductor JIT de Game Boy a 68k (`compiler/`, ya contempla el 68000) y frontend Mac en `system6/`, que se sustituye por pantalla, teclado, táctil y SD propios.
-- Consecuencia aceptada: DANAboy se publica como GPLv3 (prueba de concepto para la siguiente fase).
-- Sonido: el APU de gb6 genera muestras a ~11 kHz; salida por PWM1 de la VZ (mono, FIFO de 5 bytes; ver DANA-emu `docs/H5_PWM_POWER_INTEGRATION_20261115.md`).
-- 4 grises: modo de 2 bpp del LCD por hardware.
-- Memoria: SDRAM 8/16 MiB (EmuTOS solo usa 4 MiB); gb6 pide 2-8 MB según el juego. `kernel.img` máx. 256 KB; la ROM `.gb` se lee de la SD.
-- Respaldo: Phoinix (GPLv2+, Palm OS, sin sonido). Referencia sin licencia: gb68k (TI-89). Descartados: Liberty (cerrado), uGB (sin permiso), Peanut-GB (lento en 68000).
-- Primer paso tras la prueba de pantalla y controles: compilar el núcleo para la Dana y medir FPS en `dana-diag`. Hecho (rama `emulador-gb6`, ver abajo).
+## Game Boy core (decided 2026-12-04)
+- Reuses [gb6](https://github.com/mlaux/gb6) (GPLv3): C core (`src/`), Game Boy -> 68k JIT translator (`compiler/`, already supports the 68000) and a Mac frontend in `system6/`, replaced by our own screen, keyboard, touch and SD code.
+- Accepted consequence: DANAboy is published under GPLv3 (proof of concept for the next phase).
+- Sound: gb6's APU generates samples at ~11 kHz; output through the VZ's PWM1 (mono, 5-byte FIFO; see DANA-emu `docs/H5_PWM_POWER_INTEGRATION_20261115.md`).
+- 4 grays: the LCD's hardware 2 bpp mode.
+- Memory: 8/16 MiB SDRAM (EmuTOS uses only 4 MiB); gb6 needs 2-8 MB depending on the game. `kernel.img` 256 KB max; the `.gb` ROM is read from the SD card.
+- Fallback: Phoinix (GPLv2+, Palm OS, no sound). Unlicensed reference: gb68k (TI-89). Rejected: Liberty (closed), uGB (no permission), Peanut-GB (slow on the 68000).
+- First step after the screen and controls test: build the core for the Dana and measure FPS in `dana-diag`. Done (branch `emulador-gb6`, see below).
 
-## Emulador (rama `emulador-gb6`, 2026-12-05)
-- gb6 commit `a958ed2` copiado **sin cambios** en `third_party/gb6` (`src/`, `compiler/` y de `system6/` solo `jit.c`, `cache.c`, `dispatcher_asm.c`, `lcd_render_bg.s`). Lo del frontend Mac lo pone DANAboy: `src/main.c` (bucle, LCD, botones, FPS), `src/gb_port.c` + `src/port/*.h` (libc mínima, arena JIT, reloj, ajustes), `src/gb_glue.S`, `src/sdcard.c`, `src/sound.c`.
-- Trampas encontradas al portar (no tocar sin saberlo):
-  - GCC 13 de m68k-linux genera `movew` a direcciones impares (error de dirección en el 68000): por eso `-mstrict-align -fno-store-merging -fno-expensive-optimizations`.
-  - gb6 se compiló con Retro68, que pasa los `u16`/`u8` en 2 bytes; GCC Linux usa 4. El código JIT llama a C a través de los puentes de `src/gb_glue.S`.
-  - Hay que fijar `dmg.rom_bank_switch_hook` (lo hacía `system6/emulator.c`); sin él el JIT ejecuta código del banco equivocado.
-- Memoria (todo bajo 4 MiB, como EmuTOS): programa en 0x2140, pila bajo 1 MiB, arena JIT 1–3 MiB, montículo, ROM en 0x340000 (máx. ~700 KB). Excepciones propias (`start.S`): informe por UART1.
-- ROM: primera `.GB` de la raíz de la tarjeta 0 (CS PJ3) o la 1 (CS PF2), por SPI1 como EmuTOS. En `dana-diag`, la tarjeta 0 es `-sd1` (la de DanaRun) y la 1 es `-sd2`. Opcional: ROM pegada a `kernel.img` (`tools/pack_rom.py`).
-- Sonido: APU de gb6 a 11 kHz, anillo de 2 KB y la interrupción de PWM1 (nivel 6, vector 70). SYSCLK medido en `dana-diag`: 33,16 MHz; PWM1 a 11.142 muestras/s.
-- Medidas en `dana-diag` (FPS de Game Boy con el tiempo emulado, `FRAME_SKIP=1`): cpu_instrs 20–29 (≈3 en su parte de estrés, que en gb6 también es lenta); dmg-acid2 26–28 con sonido; juego comercial de 512 KB cargado desde la SD (no se incluye): 35–46 FPS en título y menú, con sonido. El arreglo clave fue `rom_bank_switch_hook` (sin él el JIT usaba siempre el banco 1 y se colgaba en gris).
-- Prueba: `LUA=danaboy_gb.lua SD2=... tools/diag/run-danaboy-diag.sh`; estadísticas en 0x1f00 (`src/gb_port.h`) y por UART1 en `danarun.txt`. Binario sin ROM para el Vontar (sin compilador m68k): rama `binarios`.
-- Pendiente: medir en una Dana física; partidas guardadas (`.sav`) fuera de alcance; artwork de la ROM y lista de ROM; Game Boy Color sin soporte (solo DMG).
+## Emulator (branch `emulador-gb6`, 2026-12-05)
+- gb6 commit `a958ed2` copied **unmodified** into `third_party/gb6` (`src/`, `compiler/` and, from `system6/`, only `jit.c`, `cache.c`, `dispatcher_asm.c`, `lcd_render_bg.s`). The Mac frontend parts are provided by DANAboy: `src/main.c` (loop, LCD, buttons, FPS), `src/gb_port.c` + `src/port/*.h` (minimal libc, JIT arena, clock, settings), `src/gb_glue.S`, `src/sdcard.c`, `src/sound.c`.
+- Pitfalls found while porting (don't touch without knowing them):
+  - m68k-linux GCC 13 generates `movew` to odd addresses (address error on the 68000): hence `-mstrict-align -fno-store-merging -fno-expensive-optimizations`.
+  - gb6 was built with Retro68, which passes `u16`/`u8` in 2 bytes; Linux GCC uses 4. JIT code calls C through the bridges in `src/gb_glue.S`.
+  - `dmg.rom_bank_switch_hook` must be set (`system6/emulator.c` did it); without it the JIT runs code from the wrong bank.
+- Memory (all below 4 MiB, like EmuTOS): program at 0x2140, stack below 1 MiB, JIT arena 1–3 MiB, heap, ROM at 0x340000 (~700 KB max). Own exception handlers (`start.S`): report over UART1.
+- ROM: first `.GB` in the root of card 0 (CS PJ3) or card 1 (CS PF2), over SPI1 like EmuTOS. In `dana-diag`, card 0 is `-sd1` (DanaRun's card) and card 1 is `-sd2`. Optional: ROM appended to `kernel.img` (`tools/pack_rom.py`).
+- Sound: gb6 APU at 11 kHz, 2 KB ring buffer and the PWM1 interrupt (level 6, vector 70). SYSCLK measured in `dana-diag`: 33.16 MHz; PWM1 at 11,142 samples/s.
+- Measurements in `dana-diag` (Game Boy FPS in emulated time, `FRAME_SKIP=1`): cpu_instrs 20–29 (≈3 in its stress section, which is slow in gb6 too); dmg-acid2 26–28 with sound; a 512 KB commercial game loaded from the SD card (not included): 35–46 FPS on the title screen and menu, with sound. The key fix was `rom_bank_switch_hook` (without it the JIT always used bank 1 and hung on a gray screen).
+- Test: `LUA=danaboy_gb.lua SD2=... tools/diag/run-danaboy-diag.sh`; statistics at 0x1f00 (`src/gb_port.h`) and over UART1 in `danarun.txt`. ROM-less binary for test machines without an m68k compiler: branch `binarios`.
+- Pending: measure on a physical Dana; save files (`.sav`) out of scope; ROM artwork and ROM list; no Game Boy Color support (DMG only).
 
-## Primera prueba: cómo está hecha
-- `src/start.S`: copia la imagen a 0x2140 (como EmuTOS) con una rutina en 0x1000, borra BSS, pila en 1 MiB.
-- `src/dana_hw.c`: LCD 2 bpp (`LPICF`=0x09, `LVPW`=70, `LGPMR`=0xA4: grises 1/3 y 2/3), ST por SPI2 (protocolo de EmuTOS), lápiz por SPI2 con calibración fija tomada de `pen_exchange` de dana-diag (X 290+3470, Y 200+3450). Sin interrupciones: sondeo cada ~16,7 ms.
-- `src/app.c`: mapeo y dibujo, sin hardware; `tools/preview.c` lo ejecuta en el PC.
-- `src/assets.h`: generado por `tools/genassets.py` (pantalla en reposo y pulsada).
-- Qué mirar en `dana-diag`: que aparezca la pantalla con 4 grises distintos, que cada control se resalte, que el lápiz dé X/Y coherentes. Si el teclado no responde, es el mismo riesgo abierto que en EmuTOS.
+## First test: how it is built
+- `src/start.S`: copies the image to 0x2140 (like EmuTOS) with a routine at 0x1000, clears BSS, stack at 1 MiB.
+- `src/dana_hw.c`: 2 bpp LCD (`LPICF`=0x09, `LVPW`=70, `LGPMR`=0xA4: grays 1/3 and 2/3), keyboard controller over SPI2 (EmuTOS protocol), pen over SPI2 with a fixed calibration taken from dana-diag's `pen_exchange` (X 290+3470, Y 200+3450). No interrupts: polled every ~16.7 ms.
+- `src/app.c`: mapping and drawing, no hardware; `tools/preview.c` runs it on a PC.
+- `src/assets.h`: generated by `tools/genassets.py` (idle and pressed screens).
+- What to check in `dana-diag`: the screen appears with 4 distinct grays, each control highlights, the pen gives consistent X/Y. If the keyboard doesn't respond, it's the same open risk as in EmuTOS.
 
-## Plataforma de prueba
-- `dana-diag` de [DANA-emu](https://github.com/SamDelorean/DANA-emu); un solo ejecutable, sin variantes.
-- Campaña de referencia: `tools/run-danarun-boot.sh` (arma dos SD, recorre Palm OS, lanza DanaRun, captura PNG). Informe: `docs/DANA_EMUTOS_SD_BOOT_20261204.md`.
-- Máquina: Vontar (armbian), `/home/spc/projects/dana/`. T no disponible. Aún no hay Dana física.
+## Test platform
+- `dana-diag` from [DANA-emu](https://github.com/SamDelorean/DANA-emu); a single executable, no variants.
+- Reference campaign: `tools/run-danarun-boot.sh` (builds two SD cards, walks Palm OS, launches DanaRun, captures PNGs). Report: `docs/DANA_EMUTOS_SD_BOOT_20261204.md`.
+- No physical Dana yet.
 
-## Riesgos abiertos
-- En EmuTOS el teclado no respondió a Ctrl+Z + `ls`; causa no investigada.
-- Táctil resistivo de un punto: no admite cruz y botón a la vez.
-- Compilador m68k: el Vontar no lo tiene; se compila en la nube (`apt install gcc-m68k-linux-gnu`).
-- Rendimiento medido solo en `dana-diag`; falta una Dana física.
+## Open risks
+- In EmuTOS the keyboard didn't respond to Ctrl+Z + `ls`; cause not investigated.
+- Single-point resistive touch: can't do D-pad and a button at once.
+- m68k compiler: install it with `apt install gcc-m68k-linux-gnu`.
+- Performance measured only in `dana-diag`; a physical Dana is still missing.
 
-## Reglas
-- Repo público: nunca subir ROM (Game Boy comerciales, Palm OS ni imágenes privadas) ni artwork con derechos.
-- Antecedente: ficha FUT-DANA-GB (2026-10-30) en el plan maestro de Dana-OS3K; este alcance la sustituye en lo que difiera (sin `.sav`).
+## Rules
+- Public repo, in English: never commit ROMs (commercial Game Boy, Palm OS or private images) or copyrighted artwork.
+- Background: entry FUT-DANA-GB (2026-10-30) in the Dana-OS3K master plan; this scope replaces it where they differ (no `.sav`).

@@ -1,64 +1,64 @@
 # DANAboy
 
 
-**Versión 0.1.0 (2026-12-05), primera entrega.** Emulador de Game Boy (DMG) para la AlphaSmart Dana con el núcleo [gb6](https://github.com/mlaux/gb6) (JIT Game Boy -> 68000): ROM desde la tarjeta SD, 4 grises, teclado y táctil, sonido por PWM1. **Probado solo en el emulador `dana-diag`; todavía no en una Dana física.** Para retomar el desarrollo: [docs/HANDOFF.md](docs/HANDOFF.md).
+**Version 0.1.0 (2026-12-05), first release.** Game Boy (DMG) emulator for the AlphaSmart Dana, built on the [gb6](https://github.com/mlaux/gb6) core (Game Boy -> 68000 JIT): ROM loaded from the SD card, 4 shades of gray, keyboard and touch input, sound through PWM1. **Tested only in the `dana-diag` emulator; not yet on a physical Dana.** To pick up development: [docs/HANDOFF.md](docs/HANDOFF.md).
 
-## Uso rápido
-1. Descarga `DANABOY_v0.1.0.img.xz` de la [release v0.1.0](https://github.com/SamDelorean/DANAboy/releases/tag/v0.1.0), descomprímela (`xz -d`) y grábala en una tarjeta SD (64 MiB, FAT16). Lleva `/KERNEL.IMG` (DANAboy) y `/PALM/LAUNCHER/DANARUN.PRC` (lanzador de EmuTOS).
-   - O en una tarjeta FAT propia: copia `danaboy-v0.1.0.bin` como `/KERNEL.IMG` y `danarun.prc` en `/PALM/LAUNCHER/`.
-2. Copia **tu** ROM `.gb` en la raíz de la tarjeta (o en la otra ranura). Se carga la primera `.GB` que aparezca (nombre 8.3). No se distribuye ninguna ROM.
-3. En la Dana, abre DanaRun desde el lanzador de Palm OS. DANAboy arranca solo y corre el juego; para salir, reinicia la Dana.
+## Quick start
+1. Download `DANABOY_v0.1.0.img.xz` from the [v0.1.0 release](https://github.com/SamDelorean/DANAboy/releases/tag/v0.1.0), decompress it (`xz -d`) and write it to an SD card (64 MiB, FAT16). It holds `/KERNEL.IMG` (DANAboy) and `/PALM/LAUNCHER/DANARUN.PRC` (the EmuTOS launcher).
+   - Or, on your own FAT card: copy `danaboy-v0.1.0.bin` as `/KERNEL.IMG` and `danarun.prc` into `/PALM/LAUNCHER/`.
+2. Copy **your own** `.gb` ROM to the root of the card (or of the card in the other slot). The first `.GB` file found is loaded (8.3 name). No ROM is distributed.
+3. On the Dana, open DanaRun from the Palm OS launcher. DANAboy starts and runs the game; to quit, reset the Dana.
 
-Comprobado en `dana-diag`: cpu_instrs y dmg-acid2 (ROM libres) y un juego comercial de 512 KB, de 20 a 46 FPS según el juego, con sonido.
+Checked in `dana-diag`: cpu_instrs and dmg-acid2 (free test ROMs) and a 512 KB commercial game, at 20 to 46 FPS depending on the game, with sound.
 
-Programa nativo que arranca como EmuTOS (DanaRun) y solo abre ROM `.gb`. Sin salida ni funciones extra.
+A native program that boots like EmuTOS (through DanaRun) and only opens `.gb` ROMs. No way back to Palm OS and no extra features.
 
-Proyecto independiente: no forma parte de DANA-emu ni de Dana-OS3K; `dana-diag` se usa solo como plataforma de prueba.
+Independent project: not part of DANA-emu or Dana-OS3K; `dana-diag` is used only as a test platform.
 
-![Maqueta](docs/danaboy_vista_3x.png)
+![Mockup](docs/danaboy_view_3x.png)
 
-LCD 560x160, 4 grises. Coordenadas en píxeles (x, y, ancho x alto).
+LCD 560x160, 4 grays. Coordinates in pixels (x, y, width x height).
 
-| Zona | Posición | Contenido |
+| Area | Position | Content |
 | --- | --- | --- |
-| Izquierda | x 0–199 | Rótulo original "Danaboy"; cruz táctil debajo, 96x96 en (52, 54), brazos de 30 px |
-| Centro | (200, 8) 160x144 | Imagen Game Boy 1:1 |
-| Derecha, arriba | (398, 7) 124x68 | Artwork de la ROM |
-| Derecha, abajo | B centro (428, 124); A centro (494, 108); diámetro 52 | Botones táctiles |
+| Left | x 0–199 | Original "Danaboy" title; touch D-pad below, 96x96 at (52, 54), 30 px arms |
+| Center | (200, 8) 160x144 | Game Boy screen 1:1 |
+| Right, top | (398, 7) 124x68 | ROM artwork |
+| Right, bottom | B center (428, 124); A center (494, 108); diameter 52 | Touch buttons |
 
-Cruz y botones A/B responden al táctil y al teclado.
+The D-pad and the A/B buttons respond to both touch and keyboard.
 
-## Teclado
-Esquema de MAME para Game Boy, más una alternativa; las dos funcionan a la vez.
+## Keyboard
+MAME's Game Boy layout, plus an alternative; both work at the same time.
 
-| Game Boy | MAME / Dana | Alternativa |
+| Game Boy | MAME / Dana | Alternative |
 | --- | --- | --- |
-| Cruz | Flechas | |
-| A | Alt izquierdo | X |
-| B | Ctrl izquierdo | Z |
+| D-pad | Arrow keys | |
+| A | Left Alt | X |
+| B | Left Ctrl | Z |
 | Start | 1 | Enter |
-| Select | 5 | Shift derecho |
+| Select | 5 | Right Shift |
 
-El táctil resistivo lee un solo punto: dirección y botón a la vez requieren teclado (o mezclar ambos).
+The resistive touch panel reads a single point: direction and button at the same time need the keyboard (or a mix of both).
 
-## Emulador
-- Núcleo: gb6 sin cambios en [`third_party/gb6`](third_party/gb6/README.DANABOY.md). DANAboy pone el bucle, el LCD, el teclado, la SD y el sonido (`src/main.c`, `src/gb_port.c`, `src/gb_glue.S`, `src/sdcard.c`, `src/sound.c`).
-- Compilar: `make` (necesita `gcc-m68k-linux-gnu`). Sale `build/danaboy.bin`; se copia como `/KERNEL.IMG` en la tarjeta de DanaRun.
-- ROM: la primera `.GB` del directorio raíz de cualquiera de las dos tarjetas (FAT16/FAT32, nombre 8.3). Sin límite de 256 KB; hoy entra hasta ~700 KB.
-- Opcional: `make ROM=juego.gb` pega una ROM pequeña al final de `kernel.img` (`tools/pack_rom.py`, máximo 256 KB en total).
-- Solo Game Boy original (DMG), sin partidas guardadas. `FRAME_SKIP=1` (por defecto) dibuja uno de cada dos cuadros; `SOUND=0` quita el sonido.
-- En `dana-diag`: `LUA=danaboy_gb.lua SD2=tarjeta_con_rom.img tools/diag/run-danaboy-diag.sh ../DANA-emu salida`. Las estadísticas (FPS con el tiempo emulado, muestras de sonido) quedan en `danarun.txt`.
+## Emulator
+- Core: gb6, unmodified, in [`third_party/gb6`](third_party/gb6/README.DANABOY.md). DANAboy provides the main loop, LCD, keyboard, SD card and sound (`src/main.c`, `src/gb_port.c`, `src/gb_glue.S`, `src/sdcard.c`, `src/sound.c`).
+- Build: `make` (needs `gcc-m68k-linux-gnu`). Produces `build/danaboy.bin`; copy it as `/KERNEL.IMG` onto the DanaRun card.
+- ROM: the first `.GB` in the root directory of either card (FAT16/FAT32, 8.3 name). No 256 KB limit; currently up to ~700 KB fits.
+- Optional: `make ROM=game.gb` appends a small ROM to the end of `kernel.img` (`tools/pack_rom.py`, 256 KB total at most).
+- Original Game Boy (DMG) only, no save files. `FRAME_SKIP=1` (default) draws every other frame; `SOUND=0` disables sound.
+- In `dana-diag`: `LUA=danaboy_gb.lua SD2=card_with_rom.img tools/diag/run-danaboy-diag.sh ../DANA-emu out`. Statistics (FPS measured in emulated time, sound samples) end up in `danarun.txt`.
 
-## Primera prueba: pantalla y controles
-![Prueba](docs/prueba_controles_2x.png)
+## First test: screen and controls
+![Test](docs/controls_test_2x.png)
 
-Programa autónomo (`kernel.img` para DanaRun) que dibuja la pantalla en 4 grises y resalta cada control al pulsarlo, por teclado o táctil. En el centro: los 4 grises, un bloque que mueve la cruz (Start lo centra; A o B lo ponen gris), la lectura X/Y del lápiz e indicadores SEL/START/B/A.
+Standalone program (`kernel.img` for DanaRun) that draws the screen in 4 grays and highlights each control when pressed, by keyboard or touch. In the center: the 4 grays, a block moved by the D-pad (Start centers it; A or B turn it gray), the pen X/Y reading and SEL/START/B/A indicators.
 
-- Compilar: `make prueba`. Sale `build/kernel_prueba.img`.
-- Tarjeta SD lista para DanaRun: `make sd KERNEL=build/kernel_prueba.img DANA_EMU=ruta/a/DANA-emu` crea `build/DANABOY.img` (64 MiB, FAT16, con `/KERNEL.IMG` y `/PALM/LAUNCHER/DANARUN.PRC`).
-- En `dana-diag` (Vontar): `make sd KERNEL=build/kernel_prueba.img DANA_EMU=../DANA-emu` y luego `tools/diag/run-danaboy-diag.sh ../DANA-emu salida [--ventana]`. Arranca Palm OS, toca DanaRun, pulsa todos los controles y guarda capturas PNG de 2 bpp.
-- Simulador de escritorio sin hardware: `make preview` (capturas en `build/preview/`).
-- Regenerar la pantalla: `make assets` (Pillow, DejaVu); con `LOGO=ruta.png` pega el rótulo definitivo.
-- Código del LCD, teclado y táctil adaptado de EmuTOS (GPLv2+). DANAboy se distribuye bajo GPLv3 ([COPYING](COPYING)).
+- Build: `make controls-test`. Produces `build/kernel_test.img`.
+- DanaRun-ready SD card: `make sd KERNEL=build/kernel_test.img DANA_EMU=path/to/DANA-emu` creates `build/DANABOY.img` (64 MiB, FAT16, with `/KERNEL.IMG` and `/PALM/LAUNCHER/DANARUN.PRC`).
+- In `dana-diag`: `make sd KERNEL=build/kernel_test.img DANA_EMU=../DANA-emu`, then `tools/diag/run-danaboy-diag.sh ../DANA-emu out [--window]`. It boots Palm OS, taps DanaRun, presses every control and saves 2 bpp PNG screenshots.
+- Desktop simulator without hardware: `make preview` (screenshots in `build/preview/`).
+- Regenerate the screen: `make assets` (Pillow, DejaVu); `LOGO=path.png` pastes in the final title art.
+- LCD, keyboard and touch code adapted from EmuTOS (GPLv2+). DANAboy is distributed under GPLv3 ([COPYING](COPYING)).
 
-La imagen central y el artwork son marcadores. Regenerar con `cd docs && python3 mockup.py` (Pillow, fuentes DejaVu).
+The center image and the artwork are placeholders. Regenerate with `cd docs && python3 mockup.py` (Pillow, DejaVu fonts).

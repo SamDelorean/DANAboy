@@ -1,4 +1,4 @@
-/* stdio.h minimo para gb6 sin sistema operativo (src/gb_port.c). */
+/* Minimal stdio.h for gb6 without an operating system (src/gb_port.c). */
 #ifndef DANABOY_STDIO_H
 #define DANABOY_STDIO_H
 #include <stddef.h>
@@ -6,7 +6,7 @@
 typedef struct dummy_file FILE;
 #define stderr ((FILE *)0)
 #define stdout ((FILE *)0)
-FILE *fopen(const char *name, const char *mode);    /* siempre NULL */
+FILE *fopen(const char *name, const char *mode);    /* always NULL */
 size_t fread(void *p, size_t s, size_t n, FILE *f);
 size_t fwrite(const void *p, size_t s, size_t n, FILE *f);
 int fclose(FILE *f);
