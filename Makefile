@@ -12,9 +12,10 @@ ROM     ?=
 FRAME_SKIP ?= 1
 SOUND ?= 1
 
-# -mstrict-align -fno-store-merging: GCC 13 para m68k-linux une escrituras de
-# bytes en movew a direcciones impares, que el 68000 no admite (error de direccion).
-BASEFLAGS := -m68000 -mstrict-align -fno-store-merging -ffreestanding -fno-builtin -fno-pic -fno-delete-null-pointer-checks -fno-asynchronous-unwind-tables \
+# GCC 13 para m68k-linux une accesos de bytes en movew aunque la direccion pueda
+# ser impar (el 68000 da error de direccion): escrituras (store-merging) y
+# lecturas tipo p[0] | p[1] << 8 (pase bswap, dentro de expensive-optimizations).
+BASEFLAGS := -m68000 -mstrict-align -fno-store-merging -fno-expensive-optimizations -ffreestanding -fno-builtin -fno-pic -fno-delete-null-pointer-checks -fno-asynchronous-unwind-tables \
              -ffunction-sections -fdata-sections -std=gnu99
 CFLAGS  := $(BASEFLAGS) -Os -Wall -Wextra -Isrc
 # Nucleo gb6 sin tocar: cabeceras propias (src/port) en lugar de la libc y la Toolbox.
