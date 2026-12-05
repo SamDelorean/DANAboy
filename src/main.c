@@ -52,6 +52,7 @@ extern char glue_read[], glue_read16[], glue_write[], glue_write16[], glue_ei_di
     glue_mbc_write[];
 extern void *glue_mbc_fn;
 
+static struct { u16 pc; u32 n; } pc_hist[8];
 static int force_redraw = 1;
 static uint32_t drawn;
 
@@ -259,6 +260,12 @@ int main(void)
             STATS->state = 3;
             fail("JIT: detenido");
         }
+        {   /* diagnostico: PC Game Boy mas frecuentes entre salidas a C */
+            u16 pc = (u16)jit_regs.d3;
+            int k;
+            for (k = 0; k < 8 && pc_hist[k].n && pc_hist[k].pc != pc; k++) ;
+            if (k < 8) { pc_hist[k].pc = pc; pc_hist[k].n++; }
+        }
         if (dmg.frames_rendered == last_frames)
             continue;
 
@@ -290,6 +297,14 @@ int main(void)
                        lcd_read(&lcd, REG_LCDC), lcd_read(&lcd, REG_STAT), lcd_read(&lcd, REG_LY),
                        lcd_read(&lcd, REG_BGP), dmg.hram[0x7f], dmg.interrupt_request_mask,
                        dmg.interrupt_enable);
+                {
+                    int k;
+                    for (k = 0; k < 8 && pc_hist[k].n; k++) {
+                        printf(" %04x:%u", pc_hist[k].pc, pc_hist[k].n);
+                        pc_hist[k].n = 0;
+                    }
+                    printf("\n");
+                }
                 sec_start = now;
                 sec_frames = 0;
             }
