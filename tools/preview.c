@@ -1,6 +1,6 @@
 /*
- * preview.c - simulador de escritorio de la prueba: ejecuta src/app.c con
- * entradas guionizadas y guarda capturas PGM (4 grises) del framebuffer 2 bpp.
+ * preview.c - desktop simulator of the controls test: runs src/app.c with
+ * scripted input and saves PGM screenshots (4 grays) of the 2 bpp framebuffer.
  *   cc -I src -o preview tools/preview.c src/app.c && ./preview DIR
  */
 #include <stdio.h>
@@ -35,26 +35,26 @@ int main(int argc, char **argv)
     memset(&in, 0, sizeof in);
     app_init(fb);
     run(&in, 1);
-    save(dir, "1_reposo");
+    save(dir, "1_idle");
 
-    in.keys[0] = 0x71; in.keys[1] = 0x46;        /* Derecha + Alt izq. (A) */
+    in.keys[0] = 0x71; in.keys[1] = 0x46;        /* Right + Left Alt (A) */
     run(&in, 20);
-    save(dir, "2_teclado_derecha_A");
+    save(dir, "2_keyboard_right_A");
 
     memset(&in, 0, sizeof in);
-    in.touching = 1; in.tx = 70; in.ty = 70;     /* esquina arriba-izquierda de la cruz */
+    in.touching = 1; in.tx = 70; in.ty = 70;     /* top-left corner of the D-pad */
     run(&in, 15);
-    save(dir, "3_tactil_diagonal");
+    save(dir, "3_touch_diagonal");
 
     memset(&in, 0, sizeof in);
-    in.keys[0] = 0x5b; in.keys[1] = 0x69;        /* 1 (Start) + Shift der. (Select) */
-    in.touching = 1; in.tx = 428; in.ty = 124;   /* B por tactil */
+    in.keys[0] = 0x5b; in.keys[1] = 0x69;        /* 1 (Start) + Right Shift (Select) */
+    in.touching = 1; in.tx = 428; in.ty = 124;   /* B by touch */
     run(&in, 2);
     save(dir, "4_start_select_B");
 
     memset(&in, 0, sizeof in);
-    in.touching = 1; in.tx = 300; in.ty = 80;    /* lapiz en el campo de prueba */
+    in.touching = 1; in.tx = 300; in.ty = 80;    /* pen inside the play field */
     run(&in, 1);
-    save(dir, "5_lapiz_en_campo");
+    save(dir, "5_pen_in_field");
     return 0;
 }

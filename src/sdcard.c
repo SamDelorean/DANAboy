@@ -1,14 +1,14 @@
 /*
- * sdcard.c - lectura de la tarjeta SD de la ranura que usa EmuTOS (SPI1,
- * CS en PJ3, alimentacion en PB5) y busqueda de la ROM .gb en FAT16/FAT32.
+ * sdcard.c - reads the SD card in the slot EmuTOS uses (SPI1, CS on PJ3,
+ * power on PB5), or the other slot, and finds the .gb ROM on FAT16/FAT32.
  *
- * La puesta en marcha de SPI1 esta adaptada de spi_initialise() y sendrecv()
- * de bios/dana.c de EmuTOS (rama `dana` de davidgiven/emutos), Copyright (C)
- * 2013-2021 The EmuTOS development team, autor David Given, GPL v2 o
- * posterior. El protocolo SD (CMD0/8/55/41/58/16/17) y el lector FAT son
- * propios. Solo lectura.
+ * The SPI1 setup is adapted from spi_initialise() and sendrecv() in
+ * bios/dana.c of EmuTOS (branch `dana` of davidgiven/emutos), Copyright (C)
+ * 2013-2021 The EmuTOS development team, author David Given, GPL v2 or
+ * later. The SD protocol (CMD0/8/55/41/58/16/17) and the FAT reader are
+ * our own. Read only.
  *
- * Copyright (C) 2026 DANAboy. GPLv3 o posterior (ver COPYING).
+ * Copyright (C) 2026 DANAboy. GPLv3 or later (see COPYING).
  */
 #include <stdint.h>
 #include "sdcard.h"
@@ -44,7 +44,7 @@
 
 static void delay_ms(int ms)
 {
-    /* PLLFSR bit 15 cambia a 32768 Hz: 33 flancos ~ 1 ms. */
+    /* PLLFSR bit 15 toggles at 32768 Hz: 33 edges ~ 1 ms. */
     int edges = ms * 33;
     uint16_t then = PLLFSR & 0x8000;
     while (edges > 0) {
@@ -57,7 +57,7 @@ static int card;                    /* 0: PJ3/PB5, 1: PF2/PK5 */
 
 static void spi_init(void)
 {
-    PBDATA &= ~(1 << 5);            /* las dos tarjetas apagadas */
+    PBDATA &= ~(1 << 5);            /* both cards powered off */
     PBDIR |= 1 << 5;
     PBPUEN &= ~(1 << 5);
     PBSEL |= 1 << 5;
@@ -65,7 +65,7 @@ static void spi_init(void)
     PKDIR |= 1 << 5;
     PKPUEN &= ~(1 << 5);
     PKSEL |= 1 << 5;
-    PJDATA |= 0x08;                 /* CS de ambas en alto */
+    PJDATA |= 0x08;                 /* both CS lines high */
     PJDIR |= 0x08;
     PJPUEN &= 0xf3;
     PJSEL |= 0x08;
@@ -76,12 +76,12 @@ static void spi_init(void)
     delay_ms(100);
     if (card == 0) PBDATA |= 1 << 5; else PKDATA |= 1 << 5;
     delay_ms(100);
-    PJDIR &= 0xf8;                  /* PJ0-2 a SPI1 */
+    PJDIR &= 0xf8;                  /* PJ0-2 to SPI1 */
     PJPUEN &= 0xf8;
     PJSEL &= 0xf8;
     SPISPC = 0;
     SPIINTCS = 0;
-    SPICONT1 = (1 << 10) | (1 << 9) | 7 | (5 << 13);   /* maestro, 8 bits, /256 */
+    SPICONT1 = (1 << 10) | (1 << 9) | 7 | (5 << 13);   /* master, 8 bits, /256 */
     SPITEST = 0;
 }
 
@@ -117,7 +117,7 @@ static uint8_t cmd(uint8_t c, uint32_t arg, uint8_t crc)
     return 0xff;
 }
 
-static int sd_hc;                   /* direccion por bloques (SDHC) */
+static int sd_hc;                   /* block addressing (SDHC) */
 
 int sd_init(int which)
 {
@@ -129,7 +129,7 @@ int sd_init(int which)
     for (i = 0; i < 10; i++) xfer(0xff);
     cs(1);
     r = cmd(0, 0, 0x95);
-    if (r != 0x01) { cs(0); printf("SD%d: sin tarjeta (CMD0 %02x)\n", card, r); return 0; }
+    if (r != 0x01) { cs(0); printf("SD%d: no card (CMD0 %02x)\n", card, r); return 0; }
     r = cmd(8, 0x1aa, 0x87);
     if (r == 0x01) { for (i = 0; i < 4; i++) xfer(0xff); }
     for (i = 0; i < 1000; i++) {
@@ -138,7 +138,7 @@ int sd_init(int which)
         if (r == 0) break;
         delay_ms(1);
     }
-    if (r) { cs(0); printf("SD%d: no arranca (ACMD41 %02x)\n", card, r); return 0; }
+    if (r) { cs(0); printf("SD%d: init failed (ACMD41 %02x)\n", card, r); return 0; }
     sd_hc = 0;
     if (cmd(58, 0, 0xfd) == 0) {
         uint8_t ocr0 = xfer(0xff);
@@ -149,7 +149,7 @@ int sd_init(int which)
     cs(0);
     xfer(0xff);
     SPICONT1 = (SPICONT1 & 0x1fff) | (0 << 13);         /* /8 */
-    printf("SD%d: lista (%s)\n", card, sd_hc ? "SDHC" : "SD");
+    printf("SD%d: ready (%s)\n", card, sd_hc ? "SDHC" : "SD");
     return 1;
 }
 
@@ -172,7 +172,7 @@ int sd_read(uint32_t lba, uint8_t *buf)
     return 1;
 }
 
-/* ---- FAT16/FAT32 de solo lectura: primera .GB del directorio raiz. */
+/* ---- Read-only FAT16/FAT32: first .GB in the root directory. */
 
 static uint8_t sec[512] __attribute__((aligned(4)));
 static uint32_t fat_start, data_start, root_start, root_secs, root_clus;
@@ -186,7 +186,7 @@ static int mount(void)
     uint32_t part = 0, fatsz, total, rsv;
     if (!sd_read(0, sec)) return 0;
     if (sec[510] != 0x55 || sec[511] != 0xaa) return 0;
-    /* MBR o directamente un sector de arranque FAT */
+    /* MBR or a bare FAT boot sector */
     if (!(sec[0] == 0xeb || sec[0] == 0xe9) || le16(sec + 11) != 512) {
         part = le32(sec + 446 + 8);
         if (!sd_read(part, sec)) return 0;
@@ -217,7 +217,7 @@ static uint32_t next_cluster(uint32_t c)
 
 static uint32_t clus_lba(uint32_t c) { return data_start + (c - 2) * spc; }
 
-/* Recorre el directorio raiz; devuelve la entrada de la primera .GB. */
+/* Walks the root directory; returns the entry of the first .GB. */
 static int find_gb(uint32_t *first, uint32_t *size, char *name)
 {
     uint32_t c = root_clus, n = 0, s;
@@ -236,7 +236,7 @@ static int find_gb(uint32_t *first, uint32_t *size, char *name)
             for (e = 0; e < 16; e++) {
                 const uint8_t *d = sec + e * 32;
                 if (d[0] == 0) return 0;
-                if (d[0] == 0xe5 || (d[11] & 0x18)) continue;   /* borrada, dir, etiqueta */
+                if (d[0] == 0xe5 || (d[11] & 0x18)) continue;   /* deleted, directory, volume label */
                 if (d[8] == 'G' && d[9] == 'B' && d[10] == ' ') {
                     int i;
                     for (i = 0; i < 11; i++) name[i] = d[i];
@@ -259,17 +259,17 @@ uint32_t sd_load_gb(uint8_t *dest, uint32_t max)
     int which, found = 0;
     for (which = 0; which < 2 && !found; which++) {
         if (!sd_init(which)) continue;
-        if (!mount()) { printf("SD%d: no es FAT16/FAT32\n", which); continue; }
+        if (!mount()) { printf("SD%d: not FAT16/FAT32\n", which); continue; }
         found = find_gb(&c, &size, name);
-        if (!found) printf("SD%d: no hay ningun .GB en la raiz\n", which);
+        if (!found) printf("SD%d: no .GB in the root directory\n", which);
     }
     if (!found) return 0;
     printf("SD%d: %s, %u bytes\n", card, name, size);
-    if (size > max) { printf("SD: la ROM no cabe (max %u)\n", max); return 0; }
+    if (size > max) { printf("SD: ROM too large (max %u)\n", max); return 0; }
     while (done < size && c >= 2 && c < 0x0ffffff8) {
         uint32_t s, lba = clus_lba(c);
         for (s = 0; s < spc && done < size; s++) {
-            if (!sd_read(lba + s, dest + done)) { printf("SD: error de lectura\n"); return 0; }
+            if (!sd_read(lba + s, dest + done)) { printf("SD: read error\n"); return 0; }
             done += 512;
         }
         c = next_cluster(c);

@@ -1,2 +1,2 @@
-/* emulator.h - sustituye a system6/emulator.h de gb6 (frontend Mac). */
+/* emulator.h - replaces gb6's system6/emulator.h (Mac frontend). */
 #include "mac_shim.h"
