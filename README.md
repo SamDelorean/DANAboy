@@ -1,7 +1,16 @@
 # DANAboy
 
 
-**Estado (2026-12-05):** el emulador ya corre en `dana-diag` con el núcleo [gb6](https://github.com/mlaux/gb6) (JIT Game Boy -> 68000): ROM desde la tarjeta SD, 4 grises, teclado y táctil, sonido por PWM1. Para retomar: [docs/HANDOFF.md](docs/HANDOFF.md).
+**Versión 0.1.0 (2026-12-05), primera entrega.** Emulador de Game Boy (DMG) para la AlphaSmart Dana con el núcleo [gb6](https://github.com/mlaux/gb6) (JIT Game Boy -> 68000): ROM desde la tarjeta SD, 4 grises, teclado y táctil, sonido por PWM1. **Probado solo en el emulador `dana-diag`; todavía no en una Dana física.** Para retomar el desarrollo: [docs/HANDOFF.md](docs/HANDOFF.md).
+
+## Uso rápido
+1. Descarga `DANABOY_v0.1.0.img.xz` de la [release v0.1.0](https://github.com/SamDelorean/DANAboy/releases/tag/v0.1.0), descomprímela (`xz -d`) y grábala en una tarjeta SD (64 MiB, FAT16). Lleva `/KERNEL.IMG` (DANAboy) y `/PALM/LAUNCHER/DANARUN.PRC` (lanzador de EmuTOS).
+   - O en una tarjeta FAT propia: copia `danaboy-v0.1.0.bin` como `/KERNEL.IMG` y `danarun.prc` en `/PALM/LAUNCHER/`.
+2. Copia **tu** ROM `.gb` en la raíz de la tarjeta (o en la otra ranura). Se carga la primera `.GB` que aparezca (nombre 8.3). No se distribuye ninguna ROM.
+3. En la Dana, abre DanaRun desde el lanzador de Palm OS. DANAboy arranca solo y corre el juego; para salir, reinicia la Dana.
+
+Comprobado en `dana-diag`: cpu_instrs y dmg-acid2 (ROM libres) y un juego comercial de 512 KB, de 20 a 46 FPS según el juego, con sonido.
+
 Programa nativo que arranca como EmuTOS (DanaRun) y solo abre ROM `.gb`. Sin salida ni funciones extra.
 
 Proyecto independiente: no forma parte de DANA-emu ni de Dana-OS3K; `dana-diag` se usa solo como plataforma de prueba.
@@ -19,7 +28,7 @@ LCD 560x160, 4 grises. Coordenadas en píxeles (x, y, ancho x alto).
 
 Cruz y botones A/B responden al táctil y al teclado.
 
-## Teclado (propuesto, sin confirmar)
+## Teclado
 Esquema de MAME para Game Boy, más una alternativa; las dos funcionan a la vez.
 
 | Game Boy | MAME / Dana | Alternativa |

@@ -1,5 +1,10 @@
 # Relevo — 2026-12-05
 
+## Versión publicada: v0.1.0 (primera entrega)
+- Rama `main`, etiqueta `v0.1.0`, release en GitHub con `danaboy-v0.1.0.bin` (= `/KERNEL.IMG`), `DANABOY_v0.1.0.img.xz` (tarjeta SD lista) y `danarun.prc`. Sin ROM ni artwork con derechos.
+- Probado solo en `dana-diag`; falta una Dana física.
+- Nueva versión: `make` limpio en `main` (binario reproducible, comparar sha256), `make sd KERNEL=build/danaboy.bin DANA_EMU=...`, `xz -9`, etiqueta `vX.Y.Z` y release con esos archivos y sus sha256.
+
 ## Alcance (decidido)
 - Proyecto independiente: emulador de Game Boy para AlphaSmart Dana, prueba de concepto.
 - Arranca como EmuTOS (Palm OS -> DanaRun -> toma de control). Solo abre ROM `.gb`.
@@ -7,7 +12,7 @@
 - Pantalla: ver [README](../README.md). Imagen 1:1 al centro; "Danaboy" y cruz táctil a la izquierda; artwork y botones A/B a la derecha. Cruz y A/B por táctil y teclado.
 
 ## Pendiente de confirmar por el usuario
-- Teclado: esquema de MAME (flechas, Alt izq. = A, Ctrl izq. = B, 1 = Start, 5 = Select) más alternativa X/Z/Enter/Shift derecho. Ver [README](../README.md).
+- Teclado (usado tal cual en v0.1.0): esquema de MAME (flechas, Alt izq. = A, Ctrl izq. = B, 1 = Start, 5 = Select) más alternativa X/Z/Enter/Shift derecho. Ver [README](../README.md).
 - Primera prueba (2026-12-04): pantalla, teclado y lápiz comprobados en `dana-diag` (rama `prueba-pantalla-controles`).
 - Sonido: entra en el alcance (decidido 2026-12-04, ver abajo).
 
