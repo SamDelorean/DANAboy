@@ -2,7 +2,7 @@
  * main.c - DANAboy: emulador de Game Boy (nucleo gb6) en la AlphaSmart Dana,
  * sin sistema operativo. Sustituye al frontend Mac de gb6 (system6/).
  *
- * La ROM .gb sale de la tarjeta SD de la ranura de EmuTOS (la primera .GB
+ * La ROM .gb sale de una de las dos tarjetas SD (la primera .GB
  * del directorio raiz, sdcard.c) o, si viene pegada al final de kernel.img
  * (tools/pack_rom.py), de ahi: start.S la lleva a ROM_ADDR.
  *

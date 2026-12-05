@@ -22,6 +22,14 @@
 #define PBDIR    R8 (0xfffff408)
 #define PBPUEN   R8 (0xfffff40a)
 #define PBSEL    R8 (0xfffff40b)
+#define PFDIR    R8 (0xfffff428)
+#define PFDATA   R8 (0xfffff429)
+#define PFPUEN   R8 (0xfffff42a)
+#define PFSEL    R8 (0xfffff42b)
+#define PKDIR    R8 (0xfffff440)
+#define PKDATA   R8 (0xfffff441)
+#define PKPUEN   R8 (0xfffff442)
+#define PKSEL    R8 (0xfffff443)
 #define PJDIR    R8 (0xfffff438)
 #define PJDATA   R8 (0xfffff439)
 #define PJPUEN   R8 (0xfffff43a)
@@ -45,18 +53,28 @@ static void delay_ms(int ms)
     }
 }
 
+static int card;                    /* 0: PJ3/PB5, 1: PF2/PK5 */
+
 static void spi_init(void)
 {
-    PBDATA &= ~(1 << 5);            /* tarjeta 0 apagada */
+    PBDATA &= ~(1 << 5);            /* las dos tarjetas apagadas */
     PBDIR |= 1 << 5;
     PBPUEN &= ~(1 << 5);
     PBSEL |= 1 << 5;
-    PJDATA |= 0x08;                 /* CS (PJ3) en alto */
+    PKDATA &= ~(1 << 5);
+    PKDIR |= 1 << 5;
+    PKPUEN &= ~(1 << 5);
+    PKSEL |= 1 << 5;
+    PJDATA |= 0x08;                 /* CS de ambas en alto */
     PJDIR |= 0x08;
     PJPUEN &= 0xf3;
     PJSEL |= 0x08;
+    PFDATA |= 0x04;
+    PFDIR |= 0x04;
+    PFPUEN &= ~0x04;
+    PFSEL |= 0x04;
     delay_ms(100);
-    PBDATA |= 1 << 5;               /* encender */
+    if (card == 0) PBDATA |= 1 << 5; else PKDATA |= 1 << 5;
     delay_ms(100);
     PJDIR &= 0xf8;                  /* PJ0-2 a SPI1 */
     PJPUEN &= 0xf8;
@@ -78,7 +96,11 @@ static uint8_t xfer(uint8_t c)
     return (uint8_t)SPIRXD;
 }
 
-static void cs(int on) { if (on) PJDATA &= ~0x08; else PJDATA |= 0x08; }
+static void cs(int on)
+{
+    if (card == 0) { if (on) PJDATA &= ~0x08; else PJDATA |= 0x08; }
+    else { if (on) PFDATA &= ~0x04; else PFDATA |= 0x04; }
+}
 
 static uint8_t cmd(uint8_t c, uint32_t arg, uint8_t crc)
 {
@@ -97,8 +119,9 @@ static uint8_t cmd(uint8_t c, uint32_t arg, uint8_t crc)
 
 static int sd_hc;                   /* direccion por bloques (SDHC) */
 
-int sd_init(void)
+int sd_init(int which)
 {
+    card = which;
     int i;
     uint8_t r;
     spi_init();
@@ -106,7 +129,7 @@ int sd_init(void)
     for (i = 0; i < 10; i++) xfer(0xff);
     cs(1);
     r = cmd(0, 0, 0x95);
-    if (r != 0x01) { cs(0); printf("SD: sin tarjeta (CMD0 %02x)\n", r); return 0; }
+    if (r != 0x01) { cs(0); printf("SD%d: sin tarjeta (CMD0 %02x)\n", card, r); return 0; }
     r = cmd(8, 0x1aa, 0x87);
     if (r == 0x01) { for (i = 0; i < 4; i++) xfer(0xff); }
     for (i = 0; i < 1000; i++) {
@@ -115,7 +138,7 @@ int sd_init(void)
         if (r == 0) break;
         delay_ms(1);
     }
-    if (r) { cs(0); printf("SD: no arranca (ACMD41 %02x)\n", r); return 0; }
+    if (r) { cs(0); printf("SD%d: no arranca (ACMD41 %02x)\n", card, r); return 0; }
     sd_hc = 0;
     if (cmd(58, 0, 0xfd) == 0) {
         uint8_t ocr0 = xfer(0xff);
@@ -126,7 +149,7 @@ int sd_init(void)
     cs(0);
     xfer(0xff);
     SPICONT1 = (SPICONT1 & 0x1fff) | (0 << 13);         /* /8 */
-    printf("SD: lista (%s)\n", sd_hc ? "SDHC" : "SD");
+    printf("SD%d: lista (%s)\n", card, sd_hc ? "SDHC" : "SD");
     return 1;
 }
 
@@ -231,12 +254,17 @@ static int find_gb(uint32_t *first, uint32_t *size, char *name)
 
 uint32_t sd_load_gb(uint8_t *dest, uint32_t max)
 {
-    uint32_t c, size, done = 0;
+    uint32_t c = 0, size = 0, done = 0;
     char name[12];
-    if (!sd_init()) return 0;
-    if (!mount()) { printf("SD: no es FAT16/FAT32\n"); return 0; }
-    if (!find_gb(&c, &size, name)) { printf("SD: no hay ningun .GB en la raiz\n"); return 0; }
-    printf("SD: %s, %u bytes\n", name, size);
+    int which, found = 0;
+    for (which = 0; which < 2 && !found; which++) {
+        if (!sd_init(which)) continue;
+        if (!mount()) { printf("SD%d: no es FAT16/FAT32\n", which); continue; }
+        found = find_gb(&c, &size, name);
+        if (!found) printf("SD%d: no hay ningun .GB en la raiz\n", which);
+    }
+    if (!found) return 0;
+    printf("SD%d: %s, %u bytes\n", card, name, size);
     if (size > max) { printf("SD: la ROM no cabe (max %u)\n", max); return 0; }
     while (done < size && c >= 2 && c < 0x0ffffff8) {
         uint32_t s, lba = clus_lba(c);
