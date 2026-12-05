@@ -1,56 +1,113 @@
-# DANAboy - primera prueba (pantalla y controles), imagen para DanaRun.
+# DANAboy - emulador de Game Boy (nucleo gb6) para la AlphaSmart Dana.
+# `make ROM=juego.gb` -> build/kernel.img (programa + ROM, max. 256 KB).
+# `make prueba`        -> build/kernel_prueba.img (prueba de pantalla y controles).
 CROSS   ?= m68k-linux-gnu-
 CC      := $(CROSS)gcc
 OBJCOPY := $(CROSS)objcopy
-CFLAGS  := -m68000 -Os -ffreestanding -fno-builtin -fno-pic -fno-asynchronous-unwind-tables \
-           -Wall -Wextra -std=gnu99 -Isrc
-LDFLAGS := -nostdlib -static -Wl,-T,src/link.ld -Wl,--build-id=none -Wl,-Map,build/danaboy.map
-OBJS    := build/start.o build/main.o build/app.o build/dana_hw.o build/libgcc.o
+GCCINC  := $(shell $(CC) -print-file-name=include)
+GB6     := third_party/gb6
+ROM     ?=
+FRAME_SKIP ?= 1
+
+BASEFLAGS := -m68000 -ffreestanding -fno-builtin -fno-pic -fno-asynchronous-unwind-tables \
+             -ffunction-sections -fdata-sections -std=gnu99
+CFLAGS  := $(BASEFLAGS) -Os -Wall -Wextra -Isrc
+# Nucleo gb6 sin tocar: cabeceras propias (src/port) en lugar de la libc y la Toolbox.
+GBFLAGS := $(BASEFLAGS) -nostdinc -isystem $(GCCINC) -Isrc/port -Isrc \
+           -I$(GB6)/src -I$(GB6)/compiler -I$(GB6)/system6 \
+           -DBG_TILES_IN_ASM -DGB6_NO_PRINTF -DFRAME_SKIP=$(FRAME_SKIP)
+LDFLAGS := -nostdlib -static -Wl,-T,src/link.ld -Wl,--build-id=none -Wl,--gc-sections
+
+GB6_SRC := dmg lcd lcd_cgb cgb audio rom rom_patches mbc
+GB6_COMP := compiler emitters branches interop flags cb_prefix reg_loads mem_loads \
+            alu instructions stack timing
+GB6_SYS := jit cache dispatcher_asm
+GB6_OBJS := $(GB6_SRC:%=build/gb6/src_%.o) $(GB6_COMP:%=build/gb6/comp_%.o) \
+            $(GB6_SYS:%=build/gb6/sys_%.o) build/gb6/lcd_render_bg.o
+EMU_OBJS := build/start.o build/main.o build/gb_port.o build/app.o build/dana_hw.o \
+            build/libgcc.o build/rom.o $(GB6_OBJS)
+PRUEBA_OBJS := build/start.o build/prueba_main.o build/app.o build/dana_hw.o build/libgcc.o
 
 all: build/kernel.img
 
-build:
-	mkdir -p build
+build build/gb6:
+	mkdir -p $@
 
-build/%.o: src/%.c src/hw.h src/app.h src/assets.h | build
+# La ROM no va al repositorio: se copia a build/rom.gb en cada compilacion.
+build/rom.gb: FORCE | build
+	@test -n "$(ROM)" || { echo "Falta la ROM: make ROM=ruta/juego.gb (ver README)"; exit 1; }
+	@cmp -s "$(ROM)" $@ || cp "$(ROM)" $@
+
+build/rom.o: src/rom.S build/rom.gb | build
+	$(CC) -m68000 -c $< -o $@
+
+HDRS := src/hw.h src/app.h src/assets.h src/gb_port.h
+
+build/main.o build/gb_port.o: build/%.o: src/%.c $(HDRS) | build
+	$(CC) $(GBFLAGS) -O2 -Wall -c $< -o $@
+
+build/%.o: src/%.c $(HDRS) | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/start.o: src/start.S | build
 	$(CC) -m68000 -c $< -o $@
 
-build/danaboy.elf: $(OBJS) src/link.ld
-	$(CC) $(CFLAGS) $(LDFLAGS) $(OBJS) -o $@
+# gb6: nucleo con -O2 (en el Mac, -O3); el traductor JIT con -Os, como arriba.
+build/gb6/src_%.o: $(GB6)/src/%.c | build/gb6
+	$(CC) $(GBFLAGS) -O2 -c $< -o $@
+build/gb6/sys_%.o: $(GB6)/system6/%.c | build/gb6
+	$(CC) $(GBFLAGS) -O2 -c $< -o $@
+build/gb6/comp_%.o: $(GB6)/compiler/%.c | build/gb6
+	$(CC) $(GBFLAGS) -Os -c $< -o $@
+build/gb6/lcd_render_bg.o: $(GB6)/system6/lcd_render_bg.s | build/gb6
+	$(CC) -m68000 -c $< -o $@
+
+build/danaboy.elf: $(EMU_OBJS) src/link.ld
+	$(CC) $(CFLAGS) $(LDFLAGS) -Wl,-Map,build/danaboy.map $(EMU_OBJS) -o $@
+
+build/prueba.elf: $(PRUEBA_OBJS) src/link.ld
+	$(CC) $(CFLAGS) $(LDFLAGS) -Wl,-Map,build/prueba.map $(PRUEBA_OBJS) -o $@
 
 # kernel.img: imagen plana que DanaRun carga de la tarjeta (max. 256 KB).
-build/kernel.img: build/danaboy.elf
+define MKIMG
 	$(OBJCOPY) -O binary $< $@
-	@size=$$(stat -c %s $@); echo "kernel.img: $$size bytes"; \
-	  test $$size -le 262144 || { echo "kernel.img supera 256 KB"; exit 1; }
+	@size=$$(stat -c %s $@); echo "$@: $$size bytes"; \
+	  test $$size -le 262144 || { echo "$@ supera 256 KB"; exit 1; }
+endef
+build/kernel.img: build/danaboy.elf
+	$(MKIMG)
+build/kernel_prueba.img: build/prueba.elf
+	$(MKIMG)
+
+prueba: build/kernel_prueba.img
 
 # Tarjeta SD de prueba (64 MiB, MBR/FAT16) para DanaRun: /KERNEL.IMG y
 # /PALM/LAUNCHER/DANARUN.PRC. Usa tools/make_dana_boot_sd.py de DANA-emu.
+# KERNEL=build/kernel_prueba.img para la prueba de controles.
 DANA_EMU ?= ../DANA-emu
+KERNEL ?= build/kernel.img
 DANARUN_URL := https://raw.githubusercontent.com/davidgiven/emutos/9c42ef0f2c2fa9d1e217fced9da68901b2326e8b/tools/danarun/danarun.prc
 build/danarun.prc: | build
 	curl -fsSL -o $@ $(DANARUN_URL)
 	test "$$( (printf 'blob %d\0' $$(stat -c%s $@); cat $@) | sha1sum | cut -d' ' -f1)" = 37bb786229b6aafa0965750291b52b50e66f2d76
 
-sd: build/kernel.img build/danarun.prc
+sd: $(KERNEL) build/danarun.prc
 	python3 -I $(DANA_EMU)/tools/make_dana_boot_sd.py build/DANABOY.img DANABOY \
-	  build/kernel.img=/KERNEL.IMG build/danarun.prc=/PALM/LAUNCHER/DANARUN.PRC
+	  $(KERNEL)=/KERNEL.IMG build/danarun.prc=/PALM/LAUNCHER/DANARUN.PRC
 	@echo "build/DANABOY.img lista"
 
 # Regenerar la pantalla en 2 bpp (Pillow + DejaVu). LOGO=ruta.png opcional.
 assets:
 	python3 tools/genassets.py $(if $(LOGO),--logo $(LOGO)) > src/assets.h
 
-# Simulador de escritorio: capturas en build/preview/*.pgm
+# Simulador de escritorio de la prueba de controles: capturas en build/preview/*.pgm
 preview: | build
 	mkdir -p build/preview
 	cc -Wall -Wextra -O2 -Isrc -o build/preview/preview tools/preview.c src/app.c
 	build/preview/preview build/preview
 
 clean:
-	rm -f build/*.o build/*.elf build/*.img build/*.map
+	rm -rf build/*.o build/gb6 build/*.elf build/*.img build/*.map build/rom.gb
 
-.PHONY: all assets preview sd clean
+FORCE:
+.PHONY: all assets preview prueba sd clean FORCE
