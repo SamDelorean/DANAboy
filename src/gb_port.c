@@ -24,14 +24,7 @@ Boolean limit_fps = 1;
 Boolean gbc_enabled = 0;            /* solo DMG: 4 grises */
 Boolean ignore_double_speed = 1;
 
-/* ---- Memoria. Mapa (SDRAM desde 0): imagen en 0x2140, pila bajo 1 MiB,
- * arena JIT de 1 MiB a ARENA_END, monticulo pequeno a continuacion.
- * Todo por debajo de 4 MiB, lo mismo que usa EmuTOS en la Dana. */
-#define ARENA_START 0x00100000u
-#define ARENA_END   0x00380000u
-#define HEAP_START  ARENA_END
-#define HEAP_END    0x003f0000u
-
+/* ---- Memoria: mapa en gb_port.h. */
 static uint8_t *arena_ptr = (uint8_t *)ARENA_START;
 static uint8_t *heap_ptr = (uint8_t *)HEAP_START;
 

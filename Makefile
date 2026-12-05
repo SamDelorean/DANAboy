@@ -1,5 +1,7 @@
 # DANAboy - emulador de Game Boy (nucleo gb6) para la AlphaSmart Dana.
-# `make ROM=juego.gb` -> build/kernel.img (programa + ROM, max. 256 KB).
+# `make`              -> build/danaboy.bin (programa, sin ROM)
+# `make ROM=juego.gb` -> ademas build/kernel.img (programa + ROM, max. 256 KB),
+#                        armado con tools/pack_rom.py (no necesita compilador).
 # `make prueba`        -> build/kernel_prueba.img (prueba de pantalla y controles).
 CROSS   ?= m68k-linux-gnu-
 CC      := $(CROSS)gcc
@@ -25,21 +27,13 @@ GB6_SYS := jit cache dispatcher_asm
 GB6_OBJS := $(GB6_SRC:%=build/gb6/src_%.o) $(GB6_COMP:%=build/gb6/comp_%.o) \
             $(GB6_SYS:%=build/gb6/sys_%.o) build/gb6/lcd_render_bg.o
 EMU_OBJS := build/start.o build/main.o build/gb_port.o build/app.o build/dana_hw.o \
-            build/libgcc.o build/rom.o $(GB6_OBJS)
+            build/libgcc.o $(GB6_OBJS)
 PRUEBA_OBJS := build/start.o build/prueba_main.o build/app.o build/dana_hw.o build/libgcc.o
 
-all: build/kernel.img
+all: build/danaboy.bin $(if $(ROM),build/kernel.img)
 
 build build/gb6:
 	mkdir -p $@
-
-# La ROM no va al repositorio: se copia a build/rom.gb en cada compilacion.
-build/rom.gb: FORCE | build
-	@test -n "$(ROM)" || { echo "Falta la ROM: make ROM=ruta/juego.gb (ver README)"; exit 1; }
-	@cmp -s "$(ROM)" $@ || cp "$(ROM)" $@
-
-build/rom.o: src/rom.S build/rom.gb | build
-	$(CC) -m68000 -c $< -o $@
 
 HDRS := src/hw.h src/app.h src/assets.h src/gb_port.h
 
@@ -74,8 +68,13 @@ define MKIMG
 	@size=$$(stat -c %s $@); echo "$@: $$size bytes"; \
 	  test $$size -le 262144 || { echo "$@ supera 256 KB"; exit 1; }
 endef
-build/kernel.img: build/danaboy.elf
+build/danaboy.bin: build/danaboy.elf
 	$(MKIMG)
+
+# La ROM no va al repositorio: se pega detras del programa.
+build/kernel.img: build/danaboy.bin FORCE
+	@test -n "$(ROM)" || { echo "Falta la ROM: make ROM=ruta/juego.gb (ver README)"; exit 1; }
+	python3 -I tools/pack_rom.py build/danaboy.bin "$(ROM)" $@
 build/kernel_prueba.img: build/prueba.elf
 	$(MKIMG)
 
@@ -107,7 +106,7 @@ preview: | build
 	build/preview/preview build/preview
 
 clean:
-	rm -rf build/*.o build/gb6 build/*.elf build/*.img build/*.map build/rom.gb
+	rm -rf build/*.o build/gb6 build/*.elf build/*.img build/*.map build/*.bin
 
 FORCE:
 .PHONY: all assets preview prueba sd clean FORCE
