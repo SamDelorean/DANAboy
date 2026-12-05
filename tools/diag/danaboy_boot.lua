@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: BSD-3-Clause
--- Original UK1.5 -> card category -> DanaRun -> TRAP #0 -> DANAboy (prueba de controles).
--- Derivado de DANA-emu tests/palm_uk15_danarun_boot.lua: mismo arranque,
--- otras entradas tras el lanzamiento y volcado del LCD en 2 bpp (22400 bytes).
+-- Original UK1.5 -> card category -> DanaRun -> TRAP #0 -> DANAboy (controls test).
+-- Derived from DANA-emu tests/palm_uk15_danarun_boot.lua: same boot,
+-- different input after launch and a 2 bpp LCD dump (22400 bytes).
 -- Physical pen/key fields only; every CPU/memory access here is observation.
 if _G.DANABOY_STARTED then return end
 _G.DANABOY_STARTED=true
@@ -31,24 +31,24 @@ for tag,port in pairs(m.ioport.ports)do
   if tag==":KEYS" or tag:match("^:EXKEY") then keys[name]=field end
  end
 end
--- Entradas tras tocar DanaRun (cuadros relativos). Teclas por nombre del puerto
--- de dana-diag; lapiz en coordenadas de host 0..0xffff sobre los 560x160.
+-- Input after tapping DanaRun (relative frames). Keys by dana-diag port
+-- name; pen in host coordinates 0..0xffff over the 560x160 screen.
 local typed={}
 local function hold(at,name,len)
  assert(keys[name],"Unmapped "..name)
  typed[at]=typed[at]or{};table.insert(typed[at],{name,1})
  typed[at+len]=typed[at+len]or{};table.insert(typed[at+len],{name,0})
 end
-local shots={[400]="1_inicio"}
-hold(450,"Right",60);hold(450,"Left Alt",60);shots[500]="2_derecha_A"   -- cruz + A (MAME)
-hold(560,"Up",40);hold(560,"Left ctrl",40);shots[590]="3_arriba_B"      -- cruz + B (MAME)
+local shots={[400]="1_start"}
+hold(450,"Right",60);hold(450,"Left Alt",60);shots[500]="2_right_A"   -- D-pad + A (MAME)
+hold(560,"Up",40);hold(560,"Left ctrl",40);shots[590]="3_up_B"      -- D-pad + B (MAME)
 hold(640,"1",30);hold(640,"5",30);shots[660]="4_start_select"          -- Start/Select (MAME)
 hold(700,"X",30);hold(700,"Z",30);hold(700,"Return",30);hold(700,"Right shift",30)
-shots[720]="5_alternativa_XZ_Enter_Shift"
-local pens={{780,820,0x2db7,0x7000,"6_lapiz_cruz_arriba"},{860,900,0xe1d4,0xaccd,"7_lapiz_A"},
- {940,980,0xc3b7,0xc666,"8_lapiz_B"},{1020,1060,0x8925,0x8000,"9_lapiz_campo"}}
+shots[720]="5_alternative_XZ_Enter_Shift"
+local pens={{780,820,0x2db7,0x7000,"6_pen_dpad_up"},{860,900,0xe1d4,0xaccd,"7_pen_A"},
+ {940,980,0xc3b7,0xc666,"8_pen_B"},{1020,1060,0x8925,0x8000,"9_pen_field"}}
 for _,p in ipairs(pens)do shots[p[1]+20]=p[5] end
-shots[1100]="10_final"
+shots[1100]="10_end"
 local homeat,tapat,launched=5600,nil,nil
 local uart,vec="",nil
 local function framebuffer()
@@ -70,7 +70,7 @@ local function capture(why)
   bus:read_u8(0xfffffa20),bus:read_u8(0xfffffa33),cpu.state.CURPC.value))
  return buf
 end
--- Palm OS aun en 1 bpp: categoria con un solo icono (DanaRun).
+-- Palm OS still in 1 bpp: category with a single icon (DanaRun).
 local function single_icon(buf)
  local first,rest=0,0
  for y=18,95 do
@@ -102,7 +102,7 @@ emu.register_frame_done(function()
  if homeat and frame==homeat then home:set_value(1);cycle=cycle+1;say("F="..frame.." HOME "..cycle) end
  if homeat and frame==homeat+6 then home:clear_value() end
  if homeat and frame==homeat+250 then
-  local buf=capture("categoria"..cycle)
+  local buf=capture("category"..cycle)
   if buf and single_icon(buf) then homeat=nil;tapat=frame+20
   elseif cycle<12 then homeat=frame+50 else homeat=nil;say("NO_SINGLE_ICON_CATEGORY") end
  end

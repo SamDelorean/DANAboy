@@ -1,10 +1,10 @@
 /*
- * gb_port.c - lo que el nucleo gb6 (third_party/gb6) esperaba del frontend
- * Mac (system6/) y de la libc, resuelto sin sistema operativo en la Dana:
- * ajustes, arena de codigo JIT, memoria dinamica minima, cadenas, printf
- * reducido, reloj y la "barra de estado" (que aqui va al UART1).
+ * gb_port.c - what the gb6 core (third_party/gb6) expected from the Mac
+ * frontend (system6/) and from libc, provided without an operating system on
+ * the Dana: settings, JIT code arena, minimal dynamic memory, strings, a small
+ * printf, the clock and the "status bar" (which goes to UART1 here).
  *
- * Copyright (C) 2026 DANAboy. GPLv3 o posterior (ver COPYING).
+ * Copyright (C) 2026 DANAboy. GPLv3 or later (see COPYING).
  */
 #include <stdint.h>
 #include <stddef.h>
@@ -15,16 +15,16 @@
 #include "port/mac_shim.h"
 #include "gb_port.h"
 
-/* ---- Ajustes que en el Mac venian de las preferencias (settings.h). */
+/* ---- Settings that came from the preferences on the Mac (settings.h). */
 int frame_skip = FRAME_SKIP;
 int screen_scale = 1;
 Boolean sound_enabled = 0;
 Boolean stat_ints_enabled = 1;
 Boolean limit_fps = 1;
-Boolean gbc_enabled = 0;            /* solo DMG: 4 grises */
+Boolean gbc_enabled = 0;            /* DMG only: 4 grays */
 Boolean ignore_double_speed = 1;
 
-/* ---- Memoria: mapa en gb_port.h. */
+/* ---- Memory: map in gb_port.h. */
 static uint8_t *arena_ptr = (uint8_t *)ARENA_START;
 static uint8_t *heap_ptr = (uint8_t *)HEAP_START;
 
@@ -82,7 +82,7 @@ void exit(int code)
         __asm__ volatile("stop #0x2700");
 }
 
-/* ---- Cadenas (memcpy y memset estan en libgcc.c). */
+/* ---- Strings (memcpy and memset live in libgcc.c). */
 void *memmove(void *d, const void *s, size_t n)
 {
     uint8_t *dp = d;
@@ -108,7 +108,7 @@ int strcmp(const char *a, const char *b)
     return (uint8_t)*a - (uint8_t)*b;
 }
 
-/* ---- Archivos: no hay sistema de archivos (sin partidas guardadas). */
+/* ---- Files: there is no file system (no save files). */
 FILE *fopen(const char *name, const char *mode) { (void)name; (void)mode; return NULL; }
 size_t fread(void *p, size_t s, size_t n, FILE *f) { (void)p; (void)s; (void)n; (void)f; return 0; }
 size_t fwrite(const void *p, size_t s, size_t n, FILE *f) { (void)p; (void)s; (void)n; (void)f; return 0; }
@@ -116,7 +116,7 @@ int fclose(FILE *f) { (void)f; return 0; }
 int fseek(FILE *f, long off, int whence) { (void)f; (void)off; (void)whence; return -1; }
 long ftell(FILE *f) { (void)f; return -1; }
 
-/* ---- printf reducido: %d %u %x %X %s %c y %%, con l, ancho y relleno 0. */
+/* ---- Small printf: %d %u %x %X %s %c and %%, with l, width and 0 padding. */
 int vsnprintf(char *buf, size_t n, const char *fmt, va_list ap)
 {
     size_t o = 0;
@@ -203,15 +203,15 @@ unsigned long TickCount(void) { return clock_ticks60(); }
 
 void GetDateTime(unsigned long *secs)
 {
-    /* Sin RTC propio: 1 de enero de 2026 mas el tiempo desde el arranque. */
+    /* No RTC of our own: January 1, 2026 plus the time since boot. */
     *secs = 3849984000ul + clock_ticks60() / 60;
 }
 
 void FlushCodeCache(void) { }
 Boolean TrapAvailable(short trap) { (void)trap; return 0; }
 
-/* La barra de estado del Mac: aqui una linea en el UART1 y, si trae
- * "FPS", la cifra en pantalla. */
+/* The Mac status bar: here a line on UART1 and, when it contains "FPS",
+ * the figure on screen. */
 void set_status_bar(const char *str)
 {
     uart_puts(str);
@@ -219,6 +219,6 @@ void set_status_bar(const char *str)
     status_text(str);
 }
 
-/* debug.c del Mac: sin depurador en la Dana. */
+/* Mac debug.c: no debugger on the Dana. */
 struct code_block;
 void debug_log_block(struct code_block *block) { (void)block; }

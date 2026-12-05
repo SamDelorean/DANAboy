@@ -1,5 +1,5 @@
-/* libgcc.c - aritmetica de 32 bits para el 68000 (sin mul.l ni div.l) y
- * memcpy/memset, que GCC puede llamar por su cuenta. */
+/* libgcc.c - 32-bit arithmetic for the 68000 (no mul.l or div.l) and
+ * memcpy/memset, which GCC may call on its own. */
 #include <stdint.h>
 #include <stddef.h>
 

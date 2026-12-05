@@ -1,14 +1,14 @@
 /*
- * dana_hw.c - LCD, teclado (microcontrolador ST) y tactil de la AlphaSmart Dana
- * sin Palm OS.
+ * dana_hw.c - LCD, keyboard (ST microcontroller) and touch panel of the
+ * AlphaSmart Dana without Palm OS.
  *
- * Adaptado de bios/dana.c y bios/dana2.S de EmuTOS (rama `dana` de
+ * Adapted from bios/dana.c and bios/dana2.S of EmuTOS (branch `dana` of
  * davidgiven/emutos), Copyright (C) 2013-2021 The EmuTOS development team,
- * autor David Given, GPL v2 o posterior. Esta version se distribuye bajo
- * GPL v3 o posterior como parte de DANAboy (ver COPYING).
+ * author David Given, GPL v2 or later. This version is distributed under
+ * GPL v3 or later as part of DANAboy (see COPYING).
  *
- * Cambios: LCD en 4 grises (2 bpp), sondeo sin interrupciones, conversion
- * del tactil a pixeles con una calibracion fija provisional.
+ * Changes: 4-gray LCD (2 bpp), polling without interrupts, touch converted
+ * to pixels with a fixed provisional calibration.
  */
 #include "hw.h"
 
@@ -48,17 +48,17 @@
 #define SPIDATA2 R16(0xfffff800)
 #define SPICONT2 R16(0xfffff802)
 
-#define ST_READY (1 << 2)   /* puerto K */
-#define ST_RESET (1 << 6)   /* puerto B */
-#define ST_CS    (1 << 3)   /* puerto E */
-#define PEN_IRQ  (1 << 1)   /* puerto F, activo en bajo */
-#define PEN_CS   (1 << 2)   /* puerto G */
+#define ST_READY (1 << 2)   /* port K */
+#define ST_RESET (1 << 6)   /* port B */
+#define ST_CS    (1 << 3)   /* port E */
+#define PEN_IRQ  (1 << 1)   /* port F, active low */
+#define PEN_CS   (1 << 2)   /* port G */
 
-/* Tonos 1 y 2 del modo 2 bpp (0 = blanco, 3 = negro): 1/3 y 2/3 de densidad. */
+/* Shades 1 and 2 of the 2 bpp mode (0 = white, 3 = black): 1/3 and 2/3 density. */
 #define GRAY_PALETTE 0xa4
 
-/* Calibracion provisional del tactil: extremos del ADC que usa dana-diag.
- * En una Dana fisica habra que medirlos. */
+/* Provisional touch calibration: the ADC range dana-diag uses.
+ * It has to be measured on a physical Dana. */
 #define PEN_X_MIN 290
 #define PEN_X_SPAN 3470
 #define PEN_Y_MIN 200
@@ -66,7 +66,7 @@
 
 static void delay_us(uint32_t us)
 {
-    /* PLLFSR bit 15 sigue el reloj de 32 kHz. */
+    /* PLLFSR bit 15 follows the 32 kHz clock. */
     uint32_t ticks = ((us >> 8) + (us >> 4) + us) >> 4;
     uint16_t then = PLLFSR & 0x8000;
     while (ticks--) {
@@ -76,15 +76,15 @@ static void delay_us(uint32_t us)
     }
 }
 
-/* Repetir escrituras alarga el pulso, como .rept en dana2.S. */
+/* Repeated writes stretch the pulse, like .rept in dana2.S. */
 #define HOLD(stmt) do { int _i; for (_i = 0; _i < 8; _i++) stmt; } while (0)
 
 static void set_lcd_contrast(uint8_t c)
 {
     int bit;
-    PFDATA &= ~0x40;                    /* dato a 0 */
-    PKDATA |= 0x40;                     /* reloj a 1 */
-    HOLD(PKDATA |= 0x08);               /* orden a 1 */
+    PFDATA &= ~0x40;                    /* data low */
+    PKDATA |= 0x40;                     /* clock high */
+    HOLD(PKDATA |= 0x08);               /* command high */
     PKDATA &= ~0x08;
     PKDATA &= ~0x40;
     for (bit = 7; bit >= 0; bit--) {
@@ -102,13 +102,13 @@ static void lcd_init(uint8_t *fb)
     PCSEL = 0;
     PCPDEN = 0;
     PFSEL |= 0x01;          /* LCONTRAST */
-    PKSEL |= 0x90;          /* alimentacion del LCD y retroiluminacion */
+    PKSEL |= 0x90;          /* LCD power and backlight */
     PKDATA |= 0x90;
 
-    LCKCON = 0;             /* controlador apagado mientras se configura */
+    LCKCON = 0;             /* controller off while configuring */
     LSSA = (uint32_t)fb;
-    LPICF = 0x09;           /* bus de 4 bits, 2 bpp (4 grises) */
-    LVPW = SCREEN_W * 2 / 16;   /* ancho de linea en palabras de 16 bits */
+    LPICF = 0x09;           /* 4-bit bus, 2 bpp (4 grays) */
+    LVPW = SCREEN_W * 2 / 16;   /* line width in 16-bit words */
     LXMAX = SCREEN_W;
     LYMAX = SCREEN_H - 1;
     LPOLCF = 0;
@@ -117,7 +117,7 @@ static void lcd_init(uint8_t *fb)
     LGPMR = GRAY_PALETTE;
     LPOSR = 0;
     LRRA = 0x50;
-    LCKCON = 0x80;          /* encender */
+    LCKCON = 0x80;          /* turn on */
     set_lcd_contrast(100);
 }
 
@@ -126,7 +126,7 @@ static uint8_t st_send_recv(uint8_t b)
     SPICONT2 = 0x2200;
     PEDATA &= ~ST_CS;
     SPIDATA2 = b;
-    SPICONT2 = 0x2307;      /* intercambio de 8 bits */
+    SPICONT2 = 0x2307;      /* 8-bit exchange */
     while (!(SPICONT2 & (1 << 7)))
         ;
     PEDATA |= ST_CS;
@@ -162,12 +162,12 @@ static uint16_t pen_send_recv(uint8_t b)
     SPICONT2 = 0x2247;
     SPIDATA2 = b;
     PGDATA &= ~PEN_CS;
-    SPICONT2 = 0x2347;      /* orden de 8 bits */
+    SPICONT2 = 0x2347;      /* 8-bit command */
     while (!(SPICONT2 & (1 << 7)))
         ;
     SPIDATA2 = 0;
     SPICONT2 = 0x224f;
-    SPICONT2 = 0x234f;      /* lectura de 16 bits */
+    SPICONT2 = 0x234f;      /* 16-bit read */
     while (!(SPICONT2 & (1 << 7)))
         ;
     PGDATA |= PEN_CS;
@@ -182,7 +182,7 @@ static void poll_keyboard(void)
     uint8_t op = st_send_recv(0);
     int n, i;
     if (!op || op == 0xff || !(op & 0x40) || (op & 0x10))
-        return;                         /* nada nuevo */
+        return;                         /* nothing new */
     n = op & 0x0f;
     if (n > 8) n = 8;
     for (i = 0; i < 8; i++) held[i] = 0;
@@ -222,14 +222,14 @@ void hw_init(uint8_t *fb)
 {
     IVR = 0x40;
     ICR = 0x8000;
-    IMR = 0x00ffffff;       /* todas las fuentes de interrupcion enmascaradas */
+    IMR = 0x00ffffff;       /* all interrupt sources masked */
     lcd_init(fb);
     st_reset();
-    /* PF1 es la linea del lapiz (activa en bajo). Se deja como entrada en
-     * su funcion dedicada (IRQ5, PFSEL bit 1 = 0), igual que Palm OS: asi
-     * PFDATA refleja el contacto. Con PFSEL bit 1 = 1 (GPIO), dana-diag no
-     * reporta el lapiz. IRQ5 sigue enmascarada en IMR; solo se sondea.
-     * La resistencia de pull-up se deja como la dejo Palm OS. */
+    /* PF1 is the pen line (active low). It stays an input in its dedicated
+     * function (IRQ5, PFSEL bit 1 = 0), as in Palm OS, so PFDATA reflects
+     * contact. With PFSEL bit 1 = 1 (GPIO), dana-diag doesn't report the
+     * pen. IRQ5 stays masked in IMR; it is only polled.
+     * The pull-up is left as Palm OS left it. */
     PFDIR &= ~PEN_IRQ;
     PFSEL &= ~PEN_IRQ;
 }
@@ -247,7 +247,7 @@ void hw_wait_frame(void)
     delay_us(16667);
 }
 
-/* ---- Reloj: TMR1 libre a 32768 Hz (CLK32) y UART1 para mensajes. */
+/* ---- Clock: free-running TMR1 at 32768 Hz (CLK32) and UART1 for messages. */
 #include "gb_port.h"
 
 #define TCTL1  R16(0xfffff600)
@@ -269,10 +269,10 @@ void clock_init(void)
     TCTL1 = 0;
     TPRER1 = 0;
     TCMP1 = 0xffff;
-    TCTL1 = 0x0100 | (4 << 1) | 1;  /* FRR, fuente CLK32, encendido */
+    TCTL1 = 0x0100 | (4 << 1) | 1;  /* FRR, CLK32 source, enabled */
     first = clk_last = TCN1;
     clk_acc = 0;
-    /* Unos 2 ms medidos con PLLFSR: el contador tiene que haber avanzado. */
+    /* About 2 ms timed with PLLFSR: the counter must have advanced. */
     for (i = 0; i < 8 && TCN1 == first; i++)
         delay_us(500);
     clk_works = TCN1 != first;
@@ -291,7 +291,7 @@ uint32_t clock_raw32k(void)
 uint32_t clock_ticks60(void)
 {
     uint32_t t = clock_raw32k();
-    /* t * 60 / 32768 sin desbordar en 32 bits durante ~18 horas */
+    /* t * 60 / 32768 without 32-bit overflow for ~18 hours */
     return (t >> 9) * 60 / 64 + ((t & 511) * 60 >> 15);
 }
 

@@ -1,13 +1,13 @@
-# gb6 (Gray Brick) dentro de DANAboy
+# gb6 (Gray Brick) inside DANAboy
 
-Copia de [mlaux/gb6](https://github.com/mlaux/gb6), commit
-`a958ed26efe0a1841fb4c190a6aca48f2058586d` (2026-11-17), GPLv3 (ver `LICENSE`).
+Copy of [mlaux/gb6](https://github.com/mlaux/gb6), commit
+`a958ed26efe0a1841fb4c190a6aca48f2058586d` (2026-11-17), GPLv3 (see `LICENSE`).
 
-- `src/` y `compiler/`: núcleo y traductor JIT Game Boy -> 68k, sin cambios
-  (sin las pruebas ni Musashi).
-- `system6/`: solo las piezas del frontend Mac que no dependen de la Toolbox
-  (`jit.c`, `cache.c`, `dispatcher_asm.c`, `lcd_render_bg.s` y cabeceras), sin cambios.
+- `src/` and `compiler/`: Game Boy core and Game Boy -> 68k JIT translator, unmodified
+  (without the tests or Musashi).
+- `system6/`: only the Mac frontend pieces that don't depend on the Toolbox
+  (`jit.c`, `cache.c`, `dispatcher_asm.c`, `lcd_render_bg.s` and headers), unmodified.
 
-Lo que el frontend Mac aportaba lo pone DANAboy: `src/main.c` (bucle, LCD,
-teclado), `src/gb_port.c` (libc mínima, arena JIT, reloj, ajustes) y las
-cabeceras de `src/port/`, que sustituyen a la libc y a la Toolbox.
+What the Mac frontend provided comes from DANAboy instead: `src/main.c` (loop, LCD,
+keyboard), `src/gb_port.c` (minimal libc, JIT arena, clock, settings) and the
+headers in `src/port/`, which replace libc and the Toolbox.
