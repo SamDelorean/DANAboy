@@ -3,3 +3,7 @@
 *.sav
 *.rom
 *.img
+build/
+*.GB
+*.GBC
+roms/
