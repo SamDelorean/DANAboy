@@ -41,6 +41,11 @@ static u8 gb_wram[WRAM_SIZE] __attribute__((aligned(4)));
 static u8 gb_vram[VRAM_SIZE] __attribute__((aligned(4)));
 static u8 gb_hram[HRAM_SIZE] __attribute__((aligned(4)));
 
+/* src/gb_glue.S */
+extern char glue_read[], glue_read16[], glue_write[], glue_write16[], glue_ei_di[],
+    glue_mbc_write[];
+extern void *glue_mbc_fn;
+
 static int force_redraw = 1;
 static uint32_t drawn;
 
@@ -215,6 +220,14 @@ int main(void)
     jit_init(&dmg);
     if (jit_halted)
         fail("JIT: no arranca");
+    /* El codigo generado llama a C con la convencion de Retro68 (gb_glue.S). */
+    glue_mbc_fn = jit_ctx.mbc_write_func;
+    jit_ctx.read_func = glue_read;
+    jit_ctx.read16_func = glue_read16;
+    jit_ctx.write_func = glue_write;
+    jit_ctx.write16_func = glue_write16;
+    jit_ctx.ei_di_func = glue_ei_di;
+    jit_ctx.mbc_write_func = glue_mbc_write;
     STATS->state = 2;
     uart_puts("emulando\n");
     sec_start = clock_ticks60();

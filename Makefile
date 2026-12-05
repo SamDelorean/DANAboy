@@ -29,7 +29,7 @@ GB6_SYS := jit cache dispatcher_asm
 GB6_OBJS := $(GB6_SRC:%=build/gb6/src_%.o) $(GB6_COMP:%=build/gb6/comp_%.o) \
             $(GB6_SYS:%=build/gb6/sys_%.o) build/gb6/lcd_render_bg.o
 EMU_OBJS := build/start.o build/main.o build/gb_port.o build/app.o build/dana_hw.o \
-            build/libgcc.o $(GB6_OBJS)
+            build/libgcc.o build/gb_glue.o $(GB6_OBJS)
 PRUEBA_OBJS := build/start.o build/prueba_main.o build/app.o build/dana_hw.o build/libgcc.o
 
 all: build/danaboy.bin $(if $(ROM),build/kernel.img)
@@ -45,7 +45,7 @@ build/main.o build/gb_port.o: build/%.o: src/%.c $(HDRS) | build
 build/%.o: src/%.c $(HDRS) | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
-build/start.o: src/start.S | build
+build/start.o build/gb_glue.o: build/%.o: src/%.S | build
 	$(CC) -m68000 -c $< -o $@
 
 # gb6: nucleo con -O2 (en el Mac, -O3); el traductor JIT con -Os, como arriba.
