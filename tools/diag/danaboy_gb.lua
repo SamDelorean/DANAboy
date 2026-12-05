@@ -42,7 +42,7 @@ local function hold(at,name,len)
  typed[at]=typed[at]or{};table.insert(typed[at],{name,1})
  typed[at+len]=typed[at+len]or{};table.insert(typed[at+len],{name,0})
 end
-local shots={[300]="1_arranque",[900]="2_15s",[1500]="3_25s"}
+local shots={[300]="1_arranque",[420]="1b_7s",[540]="1c_9s",[700]="1d_12s",[900]="2_15s",[1500]="3_25s"}
 hold(1560,"Return",20);shots[1640]="4_tras_start"                       -- Start
 hold(1700,"Right",90);hold(1700,"X",40);shots[1760]="5_derecha_A"       -- cruz + A
 shots[RUN-10]="6_final"

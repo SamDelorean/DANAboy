@@ -161,6 +161,11 @@ static void load_rom(void)
     if (rom.length < 0x150)
         fail("ROM: no hay (ni en kernel.img ni .GB en la tarjeta)");
     rom_get_title(&rom, title);
+    {
+        uint32_t sum = 0, i;
+        for (i = 0; i < rom.length; i++) sum += rom.data[i];
+        printf("ROM suma %08x\n", sum);
+    }
     printf("ROM \"%s\" %u bytes, tipo %02x\n", title, rom.length, rom.data[0x147]);
     patches = patches_find(title);
     if (patches)
