@@ -4,6 +4,7 @@
 #   Necesita build/DANABOY.img (make sd) y la ROM privada que usa
 #   tools/run-palm-uk15.sh de DANA-emu. Deja capturas PNG en SALIDA/out_*.
 #   --ventana: muestra la emulacion en pantalla (por defecto, sin video).
+#   LUA=danaboy_gb.lua: guion del emulador (por defecto, la prueba de controles).
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd -- "$HERE/../.." && pwd -P)"
@@ -20,7 +21,7 @@ export DANA_REPO_ROOT="$EMU" DANA_LCD_DUMP_DIR="$OUT" SDL_AUDIODRIVER=dummy
 rc=0
 timeout 1500 "$EMU/tools/run-palm-uk15.sh" "${VIDEO[@]}" -skip_gameinfo -nowriteconfig -log \
   -sd1 "$OUT/DANABOY.img" \
-  -autoboot_script "$HERE/danaboy_boot.lua" -autoboot_delay 0 >"$OUT/run.log" 2>&1 || rc=$?
+  -autoboot_script "$HERE/${LUA:-danaboy_boot.lua}" -autoboot_delay 0 >"$OUT/run.log" 2>&1 || rc=$?
 echo "rc=$rc" >>"$OUT/run.log"
 python3 -I - "$OUT" <<'PY'
 import glob, struct, sys, zlib
@@ -35,5 +36,5 @@ for f in sorted(glob.glob(sys.argv[1] + "/f_*.bin")):
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 560, 160, depth, 0, 0, 0, 0))
     open(f[:-3] + "png", "wb").write(png + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 PY
-grep -E "DANARUN_TAPPED|LPICF|END|NO_" "$OUT/danarun.txt" || true
+grep -E "DANARUN_TAPPED|LPICF|END|NO_|STATS|UART" "$OUT/danarun.txt" || true
 echo "LISTO $OUT rc=$rc"

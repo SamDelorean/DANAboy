@@ -246,3 +246,61 @@ void hw_wait_frame(void)
 {
     delay_us(16667);
 }
+
+/* ---- Reloj: TMR1 libre a 32768 Hz (CLK32) y UART1 para mensajes. */
+#include "gb_port.h"
+
+#define TCTL1  R16(0xfffff600)
+#define TPRER1 R16(0xfffff602)
+#define TCMP1  R16(0xfffff604)
+#define TCN1   R16(0xfffff608)
+#define TSTAT1 R16(0xfffff60a)
+#define UTX1   R16(0xfffff906)
+#define UTX1D  R8 (0xfffff907)
+
+static uint16_t clk_last;
+static uint32_t clk_acc;
+static int clk_works;
+
+void clock_init(void)
+{
+    int i;
+    uint16_t first;
+    TCTL1 = 0;
+    TPRER1 = 0;
+    TCMP1 = 0xffff;
+    TCTL1 = 0x0100 | (4 << 1) | 1;  /* FRR, fuente CLK32, encendido */
+    first = clk_last = TCN1;
+    clk_acc = 0;
+    /* Unos 2 ms medidos con PLLFSR: el contador tiene que haber avanzado. */
+    for (i = 0; i < 8 && TCN1 == first; i++)
+        delay_us(500);
+    clk_works = TCN1 != first;
+}
+
+int clock_ok(void) { return clk_works; }
+
+uint32_t clock_raw32k(void)
+{
+    uint16_t now = TCN1;
+    clk_acc += (uint16_t)(now - clk_last);
+    clk_last = now;
+    return clk_acc;
+}
+
+uint32_t clock_ticks60(void)
+{
+    uint32_t t = clock_raw32k();
+    /* t * 60 / 32768 sin desbordar en 32 bits durante ~18 horas */
+    return (t >> 9) * 60 / 64 + ((t & 511) * 60 >> 15);
+}
+
+void uart_puts(const char *s)
+{
+    for (; *s; s++) {
+        int spin = 2000;
+        while (!(UTX1 & 0x2000) && --spin)
+            ;
+        UTX1D = (uint8_t)*s;
+    }
+}

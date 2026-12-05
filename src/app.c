@@ -89,10 +89,10 @@ static void fill(uint8_t *fb, int x0, int y0, int w, int h, uint8_t c)
             pset(fb, x, y, c);
 }
 
-/* Fuente propia de 3x5 para la lectura del tactil: 0-9, X, Y, '-'. */
-static const uint16_t font3x5[13] = {
+/* Fuente propia de 3x5: 0-9, X, Y, '-', F, P, S, '.', ' '. */
+static const uint16_t font3x5[18] = {
     075557, 026227, 071747, 071717, 055711, 074717, 074757, 071111, 075757, 075717,
-    055255, 055222, 000700,
+    055255, 055222, 000700, 074644, 075744, 074717, 000002, 000000,
 };
 
 static void draw_char(uint8_t *fb, int x, int y, int ch, uint8_t c)
@@ -186,4 +186,38 @@ void app_step(uint8_t *fb, const hw_input *in)
 
     prev_buttons = b;
     prev_in = *in;
+}
+
+/* ---- Usado por el emulador (main.c) */
+
+void app_show_buttons(uint8_t *fb, uint8_t b, uint8_t prev)
+{
+    uint8_t changed = b ^ prev;
+    int r;
+    static const uint8_t reg_button[REG_COUNT] = {
+        BTN_RIGHT, BTN_LEFT, BTN_UP, BTN_DOWN, BTN_A, BTN_B, BTN_SELECT, BTN_START };
+    for (r = 0; r < REG_COUNT; r++)
+        if (changed & reg_button[r])
+            copy_rect(fb, (b & reg_button[r]) ? bg_pressed : bg_normal, &regions[r]);
+}
+
+/* Texto con la fuente de 3x5 a doble tamano (8 px por caracter), sobre
+ * fondo blanco. Caracteres validos: 0-9 X Y - F P S . y espacio. */
+void app_draw_text(uint8_t *fb, int x, int y, const char *s)
+{
+    for (; *s; s++, x += 8) {
+        int ch;
+        switch (*s) {
+        case 'X': ch = 10; break;
+        case 'Y': ch = 11; break;
+        case '-': ch = 12; break;
+        case 'F': ch = 13; break;
+        case 'P': ch = 14; break;
+        case 'S': ch = 15; break;
+        case '.': ch = 16; break;
+        default: ch = (*s >= '0' && *s <= '9') ? *s - '0' : 17;
+        }
+        fill(fb, x, y, 8, 10, 0);
+        draw_char(fb, x, y, ch, 3);
+    }
 }
