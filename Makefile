@@ -10,6 +10,7 @@ GCCINC  := $(shell $(CC) -print-file-name=include)
 GB6     := third_party/gb6
 ROM     ?=
 FRAME_SKIP ?= 1
+SOUND ?= 1
 
 # -mstrict-align -fno-store-merging: GCC 13 para m68k-linux une escrituras de
 # bytes en movew a direcciones impares, que el 68000 no admite (error de direccion).
@@ -19,7 +20,7 @@ CFLAGS  := $(BASEFLAGS) -Os -Wall -Wextra -Isrc
 # Nucleo gb6 sin tocar: cabeceras propias (src/port) en lugar de la libc y la Toolbox.
 GBFLAGS := $(BASEFLAGS) -nostdinc -isystem $(GCCINC) -Isrc/port -Isrc \
            -I$(GB6)/src -I$(GB6)/compiler -I$(GB6)/system6 \
-           -DBG_TILES_IN_ASM -DGB6_NO_PRINTF -DFRAME_SKIP=$(FRAME_SKIP)
+           -DBG_TILES_IN_ASM -DGB6_NO_PRINTF -DFRAME_SKIP=$(FRAME_SKIP) -DSOUND=$(SOUND)
 LDFLAGS := -nostdlib -static -Wl,-T,src/link.ld -Wl,--build-id=none -Wl,--gc-sections
 
 GB6_SRC := dmg lcd lcd_cgb cgb audio rom rom_patches mbc
@@ -28,7 +29,7 @@ GB6_COMP := compiler emitters branches interop flags cb_prefix reg_loads mem_loa
 GB6_SYS := jit cache dispatcher_asm
 GB6_OBJS := $(GB6_SRC:%=build/gb6/src_%.o) $(GB6_COMP:%=build/gb6/comp_%.o) \
             $(GB6_SYS:%=build/gb6/sys_%.o) build/gb6/lcd_render_bg.o
-EMU_OBJS := build/start.o build/main.o build/gb_port.o build/app.o build/dana_hw.o \
+EMU_OBJS := build/start.o build/main.o build/gb_port.o build/sound.o build/app.o build/dana_hw.o \
             build/libgcc.o build/gb_glue.o $(GB6_OBJS)
 PRUEBA_OBJS := build/start.o build/prueba_main.o build/app.o build/dana_hw.o build/libgcc.o
 
@@ -37,9 +38,9 @@ all: build/danaboy.bin $(if $(ROM),build/kernel.img)
 build build/gb6:
 	mkdir -p $@
 
-HDRS := src/hw.h src/app.h src/assets.h src/gb_port.h
+HDRS := src/hw.h src/app.h src/assets.h src/gb_port.h src/sound.h
 
-build/main.o build/gb_port.o: build/%.o: src/%.c $(HDRS) | build
+build/main.o build/gb_port.o build/sound.o: build/%.o: src/%.c $(HDRS) | build
 	$(CC) $(GBFLAGS) -O2 -Wall -c $< -o $@
 
 build/%.o: src/%.c $(HDRS) | build

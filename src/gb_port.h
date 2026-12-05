@@ -3,6 +3,9 @@
 #define GB_PORT_H
 #include <stdint.h>
 
+#ifndef SOUND
+#define SOUND 1                 /* APU de gb6 por PWM1 */
+#endif
 #ifndef FRAME_SKIP
 #define FRAME_SKIP 1            /* dibuja 1 de cada FRAME_SKIP+1 cuadros */
 #endif
@@ -29,6 +32,10 @@ typedef struct {
     uint32_t fps_x10;           /* cuadros GB por segundo x10, ultimo segundo */
     uint32_t arena_used;        /* bytes de codigo JIT */
     uint32_t buttons;           /* botones Game Boy pulsados */
+    uint32_t sysclk;            /* Hz medidos (0 sin sonido) */
+    uint32_t sound_rate;        /* muestras por segundo en PWM1 */
+    uint32_t sound_out;         /* muestras entregadas a PWM1 */
+    uint32_t reserved;
     char status[64];            /* ultima linea de estado de gb6 */
 } gb_stats;
 #define STATS ((volatile gb_stats *)STATS_ADDR)
