@@ -1,1 +1,1 @@
-Binario de DANAboy compilado desde la rama emulador-gb6 (e81d395) para probar en dana-diag sin compilador m68k. Sin ROM: se arma kernel.img con tools/pack_rom.py.
+DANAboy binary built from 72a53e3, for testing in dana-diag without an m68k compiler. No ROM: build kernel.img with tools/pack_rom.py.
