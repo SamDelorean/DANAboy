@@ -52,14 +52,15 @@ local function stats(tag)
  local S=0x1f00
  if bus:read_u32(S)~=0x44424742 then say(string.format("F=%d STATS sin_magia %s",frame,tag));return end
  local st={state=bus:read_u32(S+4),gb=bus:read_u32(S+8),drawn=bus:read_u32(S+12),
-  t60=bus:read_u32(S+16),fps=bus:read_u32(S+20),arena=bus:read_u32(S+24),btn=bus:read_u32(S+28)}
+  t60=bus:read_u32(S+16),fps=bus:read_u32(S+20),arena=bus:read_u32(S+24),btn=bus:read_u32(S+28),
+  clk=bus:read_u32(S+32),rate=bus:read_u32(S+36),snd=bus:read_u32(S+40)}
  local s=""
- for i=0,63 do local c=bus:read_u8(S+32+i); if c==0 then break end; s=s..string.char(c) end
+ for i=0,63 do local c=bus:read_u8(S+48+i); if c==0 then break end; s=s..string.char(c) end
  local t=m.time:as_double()
  local emu_fps=-1
  if stats_last and t>stats_last.t then emu_fps=(st.gb-stats_last.gb)/(t-stats_last.t) end
- say(string.format("F=%d STATS %s t=%.3f estado=%d gb=%d dibujados=%d tick60=%d fps_propio=%d.%d fps_tiempo_emulado=%.2f arena=%dk botones=%02X \"%s\"",
-  frame,tag,t,st.state,st.gb,st.drawn,st.t60,st.fps//10,st.fps%10,emu_fps,st.arena//1024,st.btn,s))
+ say(string.format("F=%d STATS %s t=%.3f estado=%d gb=%d dibujados=%d tick60=%d fps_propio=%d.%d fps_tiempo_emulado=%.2f arena=%dk botones=%02X sysclk=%d pwm=%d/s muestras=%d \"%s\"",
+  frame,tag,t,st.state,st.gb,st.drawn,st.t60,st.fps//10,st.fps%10,emu_fps,st.arena//1024,st.btn,st.clk,st.rate,st.snd,s))
  stats_last={t=t,gb=st.gb}
 end
 local homeat,tapat,launched=5600,nil,nil

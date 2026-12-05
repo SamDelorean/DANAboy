@@ -10,6 +10,7 @@
 #include "hw.h"
 #include "app.h"
 #include "gb_port.h"
+#include "sound.h"
 #include "port/stdio.h"
 #include "port/string.h"
 
@@ -228,6 +229,13 @@ int main(void)
     jit_ctx.write16_func = glue_write16;
     jit_ctx.ei_di_func = glue_ei_di;
     jit_ctx.mbc_write_func = glue_mbc_write;
+    if (SOUND) {
+        sound_init();
+        sound_enabled = sound_rate != 0;
+        printf("sonido: SYSCLK %u Hz, PWM1 %u muestras/s\n", sound_sysclk, sound_rate);
+        STATS->sysclk = sound_sysclk;
+        STATS->sound_rate = sound_rate;
+    }
     STATS->state = 2;
     uart_puts("emulando\n");
     sec_start = clock_ticks60();
@@ -251,6 +259,9 @@ int main(void)
                 buttons = b;
             }
         }
+        if (sound_enabled)
+            sound_frame(&audio);
+        STATS->sound_out = sound_samples_out;
         sec_frames++;
         {
             uint32_t now = clock_ticks60();
