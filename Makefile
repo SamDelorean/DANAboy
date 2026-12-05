@@ -11,7 +11,7 @@ GB6     := third_party/gb6
 ROM     ?=
 FRAME_SKIP ?= 1
 
-BASEFLAGS := -m68000 -ffreestanding -fno-builtin -fno-pic -fno-asynchronous-unwind-tables \
+BASEFLAGS := -m68000 -ffreestanding -fno-builtin -fno-pic -fno-delete-null-pointer-checks -fno-asynchronous-unwind-tables \
              -ffunction-sections -fdata-sections -std=gnu99
 CFLAGS  := $(BASEFLAGS) -Os -Wall -Wextra -Isrc
 # Nucleo gb6 sin tocar: cabeceras propias (src/port) en lugar de la libc y la Toolbox.

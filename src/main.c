@@ -96,6 +96,42 @@ static void fail(const char *msg)
         __asm__ volatile("stop #0x2700");
 }
 
+/* ---- Excepciones (start.S): informe por UART1 y en STATS->status. */
+extern const uint32_t exc_table[46];
+
+static void exc_install(void)
+{
+    volatile uint32_t *vec;
+    __asm__("" : "=a"(vec) : "0"(8));     /* vector 2 (la tabla esta en 0) */
+    int v;
+    for (v = 0; v < 46; v++) vec[v] = exc_table[v];
+}
+
+static uint16_t rd16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
+static uint32_t rd32(const uint8_t *p) { return (uint32_t)rd16(p) << 16 | rd16(p + 2); }
+
+void exc_report(const uint8_t *regs)
+{
+    char buf[96];
+    uint16_t n = rd16(regs + 64);
+    const uint8_t *f = regs + 66;
+    int r;
+    if (n == 2 || n == 3)   /* bus / direccion: marco largo del 68000 */
+        sprintf(buf, "EXC %u PC=%08x SR=%04x ADDR=%08x IR=%04x FC=%04x", n, rd32(f + 10),
+                rd16(f + 8), rd32(f + 2), rd16(f + 6), rd16(f));
+    else
+        sprintf(buf, "EXC %u PC=%08x SR=%04x", n, rd32(f + 2), rd16(f));
+    STATS->state = 5;
+    set_status_bar(buf);
+    for (r = 0; r < 16; r++) {
+        sprintf(buf, "%c%d=%08x%s", r < 8 ? 'D' : 'A', r & 7, rd32(regs + r * 4), (r & 3) == 3 ? "\n" : " ");
+        uart_puts(buf);
+    }
+    sprintf(buf, "cuadros=%u banco=%u\n", (unsigned)dmg.frames_rendered, jit_ctx.current_rom_bank);
+    uart_puts(buf);
+    app_draw_text(framebuffer, GB_X + 8, GB_Y + 60, "-----");
+}
+
 static void clear_gb_area(void)
 {
     int y, i;
@@ -151,8 +187,11 @@ int main(void)
     uint8_t buttons = 0;
     uint32_t last_frames = 0, sec_start, sec_frames = 0;
 
+    exc_install();
     STATS->magic = STATS_MAGIC;
     STATS->state = 1;
+    STATS->gb_frames = STATS->drawn = STATS->fps_x10 = 0;
+    STATS->status[0] = 0;
     app_init(framebuffer);              /* fondo de la maqueta */
     clear_gb_area();
     hw_init(framebuffer);
@@ -160,6 +199,7 @@ int main(void)
     printf("\nDANAboy gb6: reloj %s\n", clock_ok() ? "OK" : "PARADO");
 
     load_rom();
+    uart_puts("init lcd\n");
     lcd_init_lut();
     memset(&dmg, 0, sizeof dmg);
     memset(&lcd, 0, sizeof lcd);
@@ -167,13 +207,16 @@ int main(void)
     lcd.row_stride = 1;
     dmg_new(&dmg, &rom, &lcd, gb_wram, gb_vram, gb_hram);
     dmg.cgb = NULL;                     /* modo DMG, 4 grises */
+    uart_puts("init audio\n");
     audio_init(&audio);
     dmg.audio = &audio;
+    uart_puts("init jit\n");
 
     jit_init(&dmg);
     if (jit_halted)
         fail("JIT: no arranca");
     STATS->state = 2;
+    uart_puts("emulando\n");
     sec_start = clock_ticks60();
 
     for (;;) {
