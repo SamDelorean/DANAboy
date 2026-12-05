@@ -86,9 +86,9 @@ prueba: build/kernel_prueba.img
 
 # Tarjeta SD de prueba (64 MiB, MBR/FAT16) para DanaRun: /KERNEL.IMG y
 # /PALM/LAUNCHER/DANARUN.PRC. Usa tools/make_dana_boot_sd.py de DANA-emu.
-# KERNEL=build/kernel_prueba.img para la prueba de controles.
+# KERNEL=build/kernel.img (con ROM pegada) o build/kernel_prueba.img (prueba de controles).
 DANA_EMU ?= ../DANA-emu
-KERNEL ?= build/kernel.img
+KERNEL ?= build/danaboy.bin
 DANARUN_URL := https://raw.githubusercontent.com/davidgiven/emutos/9c42ef0f2c2fa9d1e217fced9da68901b2326e8b/tools/danarun/danarun.prc
 build/danarun.prc: | build
 	curl -fsSL -o $@ $(DANARUN_URL)
