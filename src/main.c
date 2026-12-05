@@ -44,6 +44,9 @@ static u8 gb_wram[WRAM_SIZE] __attribute__((aligned(4)));
 static u8 gb_vram[VRAM_SIZE] __attribute__((aligned(4)));
 static u8 gb_hram[HRAM_SIZE] __attribute__((aligned(4)));
 
+/* Registros Game Boy entre bloques (system6/jit.c, global sin cabecera). */
+extern struct { u32 d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6; } jit_regs;
+
 /* src/gb_glue.S */
 extern char glue_read[], glue_read16[], glue_write[], glue_write16[], glue_ei_di[],
     glue_mbc_write[];
@@ -282,6 +285,11 @@ int main(void)
                 show_fps(fps_x10);
                 printf("FPS %u.%u cuadros %u dibujados %u arena %uk\n", fps_x10 / 10,
                        fps_x10 % 10, last_frames, drawn, (unsigned)(arena_size() - arena_remaining()) / 1024);
+                printf("GB pc=%04x banco=%u LCDC=%02x STAT=%02x LY=%02x BGP=%02x IE=%02x IF=%02x IME=%u\n",
+                       (unsigned)(jit_regs.d3 & 0xffff), jit_ctx.current_rom_bank,
+                       lcd_read(&lcd, REG_LCDC), lcd_read(&lcd, REG_STAT), lcd_read(&lcd, REG_LY),
+                       lcd_read(&lcd, REG_BGP), dmg.hram[0x7f], dmg.interrupt_request_mask,
+                       dmg.interrupt_enable);
                 sec_start = now;
                 sec_frames = 0;
             }
