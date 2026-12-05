@@ -29,7 +29,7 @@ GB6_COMP := compiler emitters branches interop flags cb_prefix reg_loads mem_loa
 GB6_SYS := jit cache dispatcher_asm
 GB6_OBJS := $(GB6_SRC:%=build/gb6/src_%.o) $(GB6_COMP:%=build/gb6/comp_%.o) \
             $(GB6_SYS:%=build/gb6/sys_%.o) build/gb6/lcd_render_bg.o
-EMU_OBJS := build/start.o build/main.o build/gb_port.o build/sound.o build/app.o build/dana_hw.o \
+EMU_OBJS := build/start.o build/main.o build/gb_port.o build/sound.o build/sdcard.o build/app.o build/dana_hw.o \
             build/libgcc.o build/gb_glue.o $(GB6_OBJS)
 PRUEBA_OBJS := build/start.o build/prueba_main.o build/app.o build/dana_hw.o build/libgcc.o
 
@@ -38,9 +38,9 @@ all: build/danaboy.bin $(if $(ROM),build/kernel.img)
 build build/gb6:
 	mkdir -p $@
 
-HDRS := src/hw.h src/app.h src/assets.h src/gb_port.h src/sound.h
+HDRS := src/hw.h src/app.h src/assets.h src/gb_port.h src/sound.h src/sdcard.h
 
-build/main.o build/gb_port.o build/sound.o: build/%.o: src/%.c $(HDRS) | build
+build/main.o build/gb_port.o build/sound.o build/sdcard.o: build/%.o: src/%.c $(HDRS) | build
 	$(CC) $(GBFLAGS) -O2 -Wall -c $< -o $@
 
 build/%.o: src/%.c $(HDRS) | build

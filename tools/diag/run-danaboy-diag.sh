@@ -5,6 +5,7 @@
 #   tools/run-palm-uk15.sh de DANA-emu. Deja capturas PNG en SALIDA/out_*.
 #   --ventana: muestra la emulacion en pantalla (por defecto, sin video).
 #   LUA=danaboy_gb.lua: guion del emulador (por defecto, la prueba de controles).
+#   SD2=imagen.img: segunda tarjeta (ranura de EmuTOS/SPI1), p. ej. con la ROM .GB.
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 REPO="$(cd -- "$HERE/../.." && pwd -P)"
@@ -16,11 +17,13 @@ IMG="$REPO/build/DANABOY.img"
 [[ -s "$IMG" ]] || { echo "Falta $IMG: ejecuta 'make sd DANA_EMU=$EMU'" >&2; exit 1; }
 OUT="$W/out_$(date +%Y%m%d_%H%M)"; mkdir -p "$OUT"
 cp -- "$IMG" "$OUT/DANABOY.img"      # copia: la emulacion puede escribir en la tarjeta
+SD2ARGS=()
+if [[ -n "${SD2:-}" ]]; then cp -- "$SD2" "$OUT/SD2.img"; SD2ARGS=(-sd2 "$OUT/SD2.img"); fi
 export DANA_REPO_ROOT="$EMU" DANA_LCD_DUMP_DIR="$OUT" SDL_AUDIODRIVER=dummy
 [[ ${#VIDEO[@]} -gt 0 ]] && export SDL_VIDEODRIVER=dummy
 rc=0
 timeout 1500 "$EMU/tools/run-palm-uk15.sh" "${VIDEO[@]}" -skip_gameinfo -nowriteconfig -log \
-  -sd1 "$OUT/DANABOY.img" \
+  -sd1 "$OUT/DANABOY.img" "${SD2ARGS[@]}" \
   -autoboot_script "$HERE/${LUA:-danaboy_boot.lua}" -autoboot_delay 0 >"$OUT/run.log" 2>&1 || rc=$?
 echo "rc=$rc" >>"$OUT/run.log"
 python3 -I - "$OUT" <<'PY'
