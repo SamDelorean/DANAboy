@@ -63,3 +63,10 @@ Standalone program (`kernel.img` for DanaRun) that draws the screen in 4 grays a
 - LCD, keyboard and touch code adapted from EmuTOS (GPLv2+). DANAboy is distributed under GPLv3 ([COPYING](COPYING)).
 
 The center image and the artwork are placeholders. Regenerate with `cd docs && python3 mockup.py` (Pillow, DejaVu fonts).
+
+## Author
+DANAboy is a project by Samuel Corona ([samuelcorona.ing](https://samuelcorona.ing/en/index.html),
+GitHub [@SamDelorean](https://github.com/SamDelorean)). Its background and
+development are described in the article
+[DANAboy: a Game Boy inside the AlphaSmart Dana](https://samuelcorona.ing/en/danaboy-game-boy-en-la-dana.html)
+([Spanish version](https://samuelcorona.ing/danaboy-game-boy-en-la-dana.html)).
