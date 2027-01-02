@@ -1,12 +1,11 @@
 # DANAboy
 
 
-**Version 0.1.0 (2026-12-05), first release.** Game Boy (DMG) emulator for the AlphaSmart Dana, built on the [gb6](https://github.com/mlaux/gb6) core (Game Boy -> 68000 JIT): ROM loaded from the SD card, 4 shades of gray, keyboard and touch input, sound through PWM1. **Tested only in the `dana-diag` emulator; not yet on a physical Dana.** To pick up development: [docs/HANDOFF.md](docs/HANDOFF.md).
+**Version 0.1.1 (2027-01-01).** Game Boy (DMG) emulator for the AlphaSmart Dana, built on the [gb6](https://github.com/mlaux/gb6) core (Game Boy -> 68000 JIT): ROM loaded from the SD card, 4 shades of gray, keyboard and touch input, sound through PWM1. **Tested only in the `dana-diag` emulator; not yet on a physical Dana.** To pick up development: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Quick start
-1. Download `DANABOY_v0.1.0.img.xz` from the [v0.1.0 release](https://github.com/SamDelorean/DANAboy/releases/tag/v0.1.0), decompress it (`xz -d`) and write it to an SD card (64 MiB, FAT16). It holds `/KERNEL.IMG` (DANAboy).
-   - Or, on your own FAT card: copy `danaboy-v0.1.0.bin` as `/KERNEL.IMG`.
-   - DANAboy starts through **DanaRun**, the EmuTOS launcher by David Given, which is not part of this release. Get `danarun.prc` from [its source](https://github.com/davidgiven/emutos/tree/dana/tools/danarun) and copy it to `/PALM/LAUNCHER/` on the same card.
+1. Download `DANABOY_v0.1.1.img.xz` from the [releases page](https://github.com/SamDelorean/DANAboy/releases), decompress it (`xz -d`) and write it to an SD card (64 MiB, FAT16). It holds DANAboy (`/KERNEL.IMG`) and DanaRun, the program that starts it from Palm OS.
+   - Or, on your own FAT card: copy `danaboy-v0.1.1.bin` as `/KERNEL.IMG`, and `danarun.prc` (in `danarun-with-source.zip`) to `/PALM/LAUNCHER/`.
 2. Copy **your own** `.gb` ROM to the root of the card (or of the card in the other slot). The first `.GB` file found is loaded (8.3 name). No ROM is distributed.
 3. On the Dana, open DanaRun from the Palm OS launcher. DANAboy starts and runs the game; to quit, reset the Dana.
 
@@ -63,3 +62,11 @@ Standalone program (`kernel.img` for DanaRun) that draws the screen in 4 grays a
 - LCD, keyboard and touch code adapted from EmuTOS (GPLv2+). DANAboy is distributed under GPLv3 ([COPYING](COPYING)).
 
 The center image and the artwork are placeholders. Regenerate with `cd docs && python3 mockup.py` (Pillow, DejaVu fonts).
+
+## Credits and licenses
+- DANAboy: GPLv3 ([COPYING](COPYING)).
+- [gb6](https://github.com/mlaux/gb6), the Game Boy core: GPLv3, unmodified ([details](third_party/gb6/README.DANABOY.md)).
+- [DanaRun](https://github.com/davidgiven/emutos/tree/dana/tools/danarun), the Palm OS launcher: Copyright (C) 2021 **David Given**, GPLv2 or later. Redistributed unmodified, with its source and license ([details](third_party/danarun/README.md)).
+- LCD, keyboard, touch and SD card code adapted from [EmuTOS](https://github.com/emutos/emutos): GPLv2 or later.
+
+None of these authors is affiliated with DANAboy. Game Boy is a trademark of Nintendo; DANAboy is not affiliated with Nintendo and includes no ROMs.
