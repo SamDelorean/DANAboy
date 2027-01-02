@@ -1,0 +1,90 @@
+/* Look of the manual, taken from samuelcorona.ing. The text knows nothing about it. */
+@font-face { font-family: Grotesk; font-weight: 600; src: url(fonts/space-grotesk-latin-600-normal.woff2); }
+@font-face { font-family: Grotesk; font-weight: 700; src: url(fonts/space-grotesk-latin-700-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 400; src: url(fonts/inter-latin-400-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 600; src: url(fonts/inter-latin-600-normal.woff2); }
+@font-face { font-family: Plex; font-weight: 400; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2); }
+@font-face { font-family: Plex; font-weight: 600; src: url(fonts/ibm-plex-mono-latin-600-normal.woff2); }
+:root { --night: #0e121d; --panel: #111623; --line: #1b2233; --ice: #e8ecfb; --cyan: #38e1f2; --pink: #ff4fa3; --ink: #111; --teal: #0a6b7a; --grey: #5b6372; }
+@page {
+  size: Letter; margin: 22mm 22mm 24mm;
+  @bottom-left { content: "DANAboy 0.1.1"; font: 600 8pt Plex, monospace; color: #111; }
+  @bottom-center { content: "samuelcorona.ing"; font: 8pt Plex, monospace; color: #5b6372; }
+  @bottom-right { content: counter(page); font: 600 8pt Plex, monospace; color: #111; }
+}
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 10pt/1.55 Inter, "Liberation Sans", sans-serif; color: var(--ink); margin: 0; counter-reset: chapter; }
+b, strong { font-weight: 600; }
+a { color: inherit; text-decoration: none; }
+
+/* Cover: the blueprint panel of the site, with the seal of the Mexican glyphs. */
+.cover { page: cover; position: relative; height: 279.4mm; padding: 26mm 24mm; background: var(--night); color: var(--ice); overflow: hidden; }
+.cover::before { content: ""; position: absolute; inset: 12mm; border: 0.3mm solid #2a3550; border-radius: 3mm;
+  background: linear-gradient(var(--line) 0.2mm, transparent 0.2mm) 0 0 / 8mm 8mm, linear-gradient(90deg, var(--line) 0.2mm, transparent 0.2mm) 0 0 / 8mm 8mm, var(--panel); }
+.cover > * { position: relative; margin: 0; }
+.cover .seal { display: block; width: 116mm; margin: 4mm auto 20mm; border: 0; }
+.cover .kicker { font: 12pt Plex, monospace; color: var(--pink); text-transform: lowercase; }
+.cover .title { font: 700 52pt/1.1 Grotesk, sans-serif; letter-spacing: -0.02em; margin: 2mm 0 4mm; }
+.cover .tagline { font: 11.5pt/1.5 Plex, monospace; color: var(--cyan); }
+.cover .draft { font: 9pt Plex, monospace; color: #8d97ad; margin-top: 4mm; }
+.cover .site { position: absolute; left: 24mm; bottom: 24mm; font: 600 12pt Plex, monospace; }
+.cover .site b { color: var(--cyan); }
+
+/* Contents */
+.toc { break-before: page; counter-reset: entry; columns: 2; column-gap: 12mm; }
+.toc h2 { column-span: all; font-size: 22pt; margin: 0 0 6mm; }
+.toc ul { list-style: none; padding: 0; margin: 0; }
+.toc > ul > li { counter-increment: entry; margin-bottom: 4mm; break-inside: avoid; }
+.toc > ul > li > a { font: 600 11pt Grotesk, sans-serif; }
+.toc > ul > li > a::before { content: counter(entry, decimal-leading-zero) "  "; font: 9pt Plex, monospace; color: var(--teal); }
+.toc ul ul { padding-left: 7mm; }
+.toc ul ul li { font-size: 9pt; line-height: 1.5; margin: 0; color: var(--grey); }
+
+/* Chapters: the glyphs of the seal, in their order, over each title. */
+h1, h2 { font-family: Grotesk, sans-serif; break-after: avoid; }
+h1 { break-before: page; counter-increment: chapter; font-size: 25pt; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 6mm; }
+h1::before { content: counter(chapter, decimal-leading-zero); display: block; height: 15mm; padding-top: 1mm; margin-bottom: 6mm; border-bottom: 0.4mm solid var(--ink);
+  background: url(brand/glyphs.svg) right 0 top 0 / auto 9.5mm no-repeat; font: 600 16pt/9.5mm Plex, monospace; color: var(--teal); }
+h2 { display: flex; align-items: center; gap: 4mm; font-size: 13.5pt; font-weight: 600; margin: 7mm 0 2.5mm; }
+h2::after { content: ""; flex: 1; border-top: 0.25mm dashed #9aa3b5; }
+p { margin: 0 0 2.5mm; orphans: 2; widows: 2; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li::marker { font: 600 9pt Plex, monospace; color: var(--teal); }
+main img { display: block; width: 100%; border: 0.4mm solid var(--ink); border-radius: 1mm; margin: 3mm 0 4mm; padding: 1.5mm; image-rendering: pixelated; break-inside: avoid; }
+main img.glyph { width: auto; height: 11mm; max-width: none; border: 0; border-radius: 0; margin: 1mm 4mm 1mm 0; padding: 0; image-rendering: auto; }
+code { font: 9pt Plex, "Liberation Mono", monospace; }
+table, ol { break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; }
+colgroup { display: none; }
+th, td { text-align: left; vertical-align: top; padding: 1.3mm 3mm 1.3mm 0; border-bottom: 0.2mm solid #c5cad6; }
+th { font: 600 8.5pt Plex, monospace; border-bottom: 0.4mm solid var(--ink); }
+tr { break-inside: avoid; }
+thead { break-after: avoid; }
+
+/* Boxes */
+.note, .warning, .pending, .untested { border: 0.25mm solid #9aa3b5; border-radius: 1.5mm; padding: 2.5mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+.note p, .warning p, .pending p, .untested p { margin: 0; }
+.warning { border: 0.6mm solid var(--ink); }
+.pending, .untested { border-style: dashed; background: #f3f5f9; }
+.pending::before, .untested::before, .warning::before { display: block; font: 600 8.5pt/1.7 Plex, monospace; }
+.warning::before { content: "Important"; }
+.pending::before { content: "Not ready yet"; }
+.untested::before { content: "Not tested yet"; }
+:lang(es) .warning::before { content: "Importante"; }
+:lang(es) .pending::before { content: "Todavía no está listo"; }
+:lang(es) .untested::before { content: "Falta probarlo"; }
+
+/* The glyphs of the seal, on the last page: a curiosity, in smaller text. */
+.curiosity { font-size: 8.5pt; }
+.curiosity table { font-size: inherit; }
+.curiosity img.glyph { height: 8mm; }
+
+/* Long names may wrap. */
+td code { overflow-wrap: anywhere; }
+td:first-child code { overflow-wrap: normal; }
+pre { break-inside: avoid; margin: 0 0 3mm; padding: 2mm 3mm; background: #f3f5f9; border-radius: 1mm; }
+/* A title and its first lines stay with the table or list that follows. */
+h2 + p { break-after: avoid; }
