@@ -89,15 +89,30 @@ controls-test: build/kernel_test.img
 # KERNEL=build/kernel.img (with appended ROM) or build/kernel_test.img (controls test).
 DANA_EMU ?= ../DANA-emu
 KERNEL ?= build/danaboy.bin
-DANARUN_URL := https://raw.githubusercontent.com/davidgiven/emutos/9c42ef0f2c2fa9d1e217fced9da68901b2326e8b/tools/danarun/danarun.prc
-build/danarun.prc: | build
-	curl -fsSL -o $@ $(DANARUN_URL)
-	test "$$( (printf 'blob %d\0' $$(stat -c%s $@); cat $@) | sha1sum | cut -d' ' -f1)" = 37bb786229b6aafa0965750291b52b50e66f2d76
+DANARUN := third_party/danarun
+VERSION ?= 0.1.1
 
-sd: $(KERNEL) build/danarun.prc
+# Everything that goes with DanaRun (GPLv2+): its source, license and credits.
+CARD_FILES = $(DANARUN)/danarun.prc=/PALM/LAUNCHER/DANARUN.PRC \
+  tools/release/CARD_README.TXT=/README.TXT COPYING=/COPYING.TXT \
+  $(DANARUN)/README.md=/DANARUN/README.TXT $(DANARUN)/COPYING=/DANARUN/COPYING.TXT \
+  $(DANARUN)/danarun.c=/DANARUN/DANARUN.C $(DANARUN)/palmboot.S=/DANARUN/PALMBOOT.S \
+  $(DANARUN)/Makefile=/DANARUN/MAKEFILE
+
+sd: $(KERNEL)
 	python3 -I $(DANA_EMU)/tools/make_dana_boot_sd.py build/DANABOY.img DANABOY \
-	  $(KERNEL)=/KERNEL.IMG build/danarun.prc=/PALM/LAUNCHER/DANARUN.PRC
+	  $(KERNEL)=/KERNEL.IMG $(CARD_FILES)
 	@echo "build/DANABOY.img ready"
+
+# Files for a GitHub release, in build/release (never with a ROM).
+release: build/danaboy.bin
+	rm -rf build/release && mkdir -p build/release
+	$(MAKE) sd KERNEL=build/danaboy.bin
+	xz -9 -c build/DANABOY.img > build/release/DANABOY_v$(VERSION).img.xz
+	cp build/danaboy.bin build/release/danaboy-v$(VERSION).bin
+	cd $(DANARUN) && python3 -I -m zipfile -c $(CURDIR)/build/release/danarun-with-source.zip \
+	  README.md COPYING danarun.prc danarun.c palmboot.S Makefile
+	cd build/release && sha256sum * > SHA256SUMS
 
 # Regenerate the 2 bpp screen (Pillow + DejaVu). Optional LOGO=path.png.
 assets:
@@ -113,4 +128,4 @@ clean:
 	rm -rf build/*.o build/gb6 build/*.elf build/*.img build/*.map build/*.bin
 
 FORCE:
-.PHONY: all assets preview controls-test sd clean FORCE
+.PHONY: all assets preview controls-test sd release clean FORCE

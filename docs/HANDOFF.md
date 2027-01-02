@@ -1,10 +1,14 @@
-# Handoff — 2026-12-05
+# Handoff — 2027-01-01
 
 ## Released version: v0.1.0 (first release, 2026-12-05)
 - Everything is on `main`; the old work branches (`prueba-pantalla-controles`, `emulador-gb6`) are fully merged and can be deleted. `binarios` only holds a prebuilt `danaboy.bin` for test machines without an m68k compiler.
 - Tag `v0.1.0` on `main`, GitHub release with `danaboy-v0.1.0.bin` (= `/KERNEL.IMG`), `DANABOY_v0.1.0.img.xz` (SD card with `/KERNEL.IMG` only) and `SHA256SUMS`. Only our own files are released: no ROMs, no copyrighted artwork and no third-party binaries; users get DanaRun from [its source](https://github.com/davidgiven/emutos/tree/dana/tools/danarun).
 - Tested only in `dana-diag`; a physical Dana is still missing.
 - New version: clean `make` on `main` (the binary is reproducible, compare sha256), an SD image with only `/KERNEL.IMG` (`python3 -I DANA-emu/tools/make_dana_boot_sd.py DANABOY.img DANABOY build/danaboy.bin=/KERNEL.IMG`), `xz -9`, tag `vX.Y.Z` and a release with those files and their sha256.
+
+## v0.1.1 (2027-01-01): DanaRun included
+- Same `danaboy.bin` as v0.1.0. The SD image now also carries DanaRun, so the card boots as downloaded (only the user's ROM is missing). This replaces the v0.1.0 rule of shipping only our own files: DanaRun is GPLv2 or later, so it can be redistributed with its license, source and credit, all in `third_party/danarun` and on the card itself. Still no ROMs and no copyrighted artwork.
+- Release files: `make release VERSION=X.Y.Z DANA_EMU=path/to/DANA-emu` writes them to `build/release`. Tag `vX.Y.Z` on `main` after merging, so the tag holds the source of everything shipped.
 
 ## Open items after v0.1.0
 - Test on a physical Dana: boot through DanaRun, keyboard, pen calibration (provisional values from `dana-diag`), sound level and real FPS.
