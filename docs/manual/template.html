@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="$lang$">
+<head>
+<meta charset="utf-8">
+<title>$title$: $subtitle$</title>
+$for(css)$
+<link rel="stylesheet" href="$css$">
+$endfor$
+</head>
+<body>
+<header class="cover">
+<img class="seal" src="brand/seal.svg" alt="">
+<p class="kicker">// $subtitle$</p>
+<p class="title">$title$</p>
+$if(tagline)$<p class="tagline">$tagline$</p>$endif$
+$if(final)$$else$<p class="draft">$draft$</p>$endif$
+<p class="site"><a href="$site$">samuelcorona<b>.ing</b></a></p>
+</header>
+<nav class="toc">
+<h2>$toc-title$</h2>
+$toc$
+</nav>
+<main>
+$body$
+</main>
+</body>
+</html>

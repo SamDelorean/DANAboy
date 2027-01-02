@@ -4,6 +4,10 @@
 **Version 0.1.1 (2027-01-01).** Game Boy (DMG) emulator for the AlphaSmart Dana, built on the [gb6](https://github.com/mlaux/gb6) core (Game Boy -> 68000 JIT): ROM loaded from the SD card, 4 shades of gray, keyboard and touch input, sound through PWM1. **Tested only in the `dana-diag` emulator; not yet on a physical Dana.** To pick up development: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Quick start
+> **Back up your Dana first.** DANAboy uses the memory where Palm OS keeps your documents and erases them (the EmuTOS notes for the Dana give the same warning). Copy everything you want to keep to a computer.
+
+Full instructions: user manual, [in English](https://samuelcorona.ing/manuales/DANAboy-0.1.1-manual-en.pdf) and [in Spanish](https://samuelcorona.ing/manuales/DANAboy-0.1.1-manual-es.pdf) (PDF). Its source is in [docs/manual](docs/manual/README.md).
+
 1. Download `DANABOY_v0.1.1.img.xz` from the [releases page](https://github.com/SamDelorean/DANAboy/releases), decompress it (`xz -d`) and write it to an SD card (64 MiB, FAT16). It holds DANAboy (`/KERNEL.IMG`) and DanaRun, the program that starts it from Palm OS.
    - Or, on your own FAT card: copy `danaboy-v0.1.1.bin` as `/KERNEL.IMG`, and `danarun.prc` (in `danarun-with-source.zip`) to `/PALM/LAUNCHER/`.
 2. Copy **your own** `.gb` ROM to the root of the card (or of the card in the other slot). The first `.GB` file found is loaded (8.3 name). No ROM is distributed.

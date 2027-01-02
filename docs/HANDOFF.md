@@ -10,6 +10,10 @@
 - Same `danaboy.bin` as v0.1.0. The SD image now also carries DanaRun, so the card boots as downloaded (only the user's ROM is missing). This replaces the v0.1.0 rule of shipping only our own files: DanaRun is GPLv2 or later, so it can be redistributed with its license, source and credit, all in `third_party/danarun` and on the card itself. Still no ROMs and no copyrighted artwork.
 - Release files: `make release VERSION=X.Y.Z DANA_EMU=path/to/DANA-emu` writes them to `build/release`. Tag `vX.Y.Z` on `main` after merging, so the tag holds the source of everything shipped.
 
+## User manual (2027-01-01)
+- PDF in English and Spanish on [samuelcorona.ing](https://samuelcorona.ing/en/danaboy-game-boy-en-la-dana.html). The English chapters, the look and the build script are in [docs/manual](manual/README.md); what is still unchecked is in [docs/manual/STATUS.md](manual/STATUS.md).
+- Running DANAboy overwrites memory below 4 MiB, where Palm OS keeps its documents: users must back up first.
+
 ## Open items after v0.1.0
 - Test on a physical Dana: boot through DanaRun, keyboard, pen calibration (provisional values from `dana-diag`), sound level and real FPS.
 - Final title logo: the "Danaboy" text on the left is provisional; `make assets LOGO=logo.png` pastes a 4-gray PNG into its slot (about 180x40 px).
